@@ -90,6 +90,8 @@ def _finalize_hitl_entry_status(db: Session, entry_id: int, final_status: str) -
         raise
     finally:
         qdb.close()
+
+
 from guardwaf_gateway.health.routes import router as health_router
 from guardwaf_gateway.hitl.queue_manager import create_hitl_request
 from guardwaf_gateway.hitl.routes import compute_admin_session_token, require_admin_auth
@@ -746,24 +748,24 @@ def get_telemetry_summary(
 ):
     logs = db.query(AuditLog).order_by(AuditLog.id.asc()).all()
     total = len(logs)
-    allowed = sum(1 for l in logs if l.status == "allowed")
-    blocked = sum(1 for l in logs if l.status == "blocked")
-    pending_hitl = sum(1 for l in logs if l.status == "pending_hitl")
-    shadow_blocked = sum(1 for l in logs if l.status == "shadow_blocked")
+    allowed = sum(1 for log in logs if log.status == "allowed")
+    blocked = sum(1 for log in logs if log.status == "blocked")
+    pending_hitl = sum(1 for log in logs if log.status == "pending_hitl")
+    shadow_blocked = sum(1 for log in logs if log.status == "shadow_blocked")
     active_hitl_queue = db.query(HitlQueue).filter(HitlQueue.status == "pending").count()
 
-    latencies = sorted([float(l.latency_ms or 0.0) for l in logs if l.latency_ms is not None])
+    latencies = sorted([float(log.latency_ms or 0.0) for log in logs if log.latency_ms is not None])
     avg_latency = round(sum(latencies) / len(latencies), 2) if latencies else 0.0
     p95_latency = round(latencies[int(len(latencies) * 0.95)], 2) if latencies else 0.0
 
     rule_counts: Dict[str, int] = {}
     tool_counts: Dict[str, Dict[str, int]] = {}
-    for l in logs:
-        if l.status in ("blocked", "pending_hitl", "shadow_blocked") and l.matched_rule:
-            rule_counts[l.matched_rule] = rule_counts.get(l.matched_rule, 0) + 1
-        t_entry = tool_counts.setdefault(l.tool, {"allowed": 0, "blocked": 0, "pending_hitl": 0})
-        if l.status in t_entry:
-            t_entry[l.status] += 1
+    for log in logs:
+        if log.status in ("blocked", "pending_hitl", "shadow_blocked") and log.matched_rule:
+            rule_counts[log.matched_rule] = rule_counts.get(log.matched_rule, 0) + 1
+        t_entry = tool_counts.setdefault(log.tool, {"allowed": 0, "blocked": 0, "pending_hitl": 0})
+        if log.status in t_entry:
+            t_entry[log.status] += 1
 
     top_rules = sorted(
         [{"rule": k, "count": v} for k, v in rule_counts.items()],
@@ -773,13 +775,13 @@ def get_telemetry_summary(
 
     recent_series = [
         {
-            "id": l.id,
-            "tool": l.tool,
-            "status": l.status,
-            "latency_ms": round(float(l.latency_ms or 0.0), 2),
-            "timestamp": l.timestamp.isoformat() if l.timestamp else "",
+            "id": log.id,
+            "tool": log.tool,
+            "status": log.status,
+            "latency_ms": round(float(log.latency_ms or 0.0), 2),
+            "timestamp": log.timestamp.isoformat() if log.timestamp else "",
         }
-        for l in logs[-30:]
+        for log in logs[-30:]
     ]
 
     return {

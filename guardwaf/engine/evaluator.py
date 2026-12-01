@@ -533,7 +533,7 @@ class ActionEvaluator:
                             intent,
                             session_id,
                             f"Schema Violation: Unexpected parameter(s) {unknown} rejected by strict schema",
-                            f"parameter_schemas: reject_unknown_params",
+                            "parameter_schemas: reject_unknown_params",
                             is_shadow,
                             risk_score_floor=80.0,
                         )

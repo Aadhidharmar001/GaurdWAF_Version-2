@@ -139,6 +139,7 @@ def test_crit04_concurrent_rate_and_budget_enforced(tmp_path, backend, threads):
 
     def run_barrier(fn):
         barrier = threading.Barrier(threads)
+
         def worker():
             barrier.wait()
             with waf.session(session_id="race_sess", customer_id="c1"):

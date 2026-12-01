@@ -21,7 +21,7 @@ class TelemetryEmitter:
 
     def remove_listener(self, listener: Callable[[TelemetryEvent], None]) -> None:
         with self._lock:
-            self._listeners = [l for l in self._listeners if l is not listener]
+            self._listeners = [lst for lst in self._listeners if lst is not listener]
 
     def emit(self, event: TelemetryEvent) -> None:
         with self._lock:

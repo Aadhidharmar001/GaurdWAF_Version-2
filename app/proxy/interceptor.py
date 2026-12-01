@@ -77,8 +77,8 @@ def evaluate_tool_call_request(req: ToolCallRequest, policy: PolicyConfig, db: S
     if not final_res:
         all_configured_tools = {
             r.tool for r in (
-                rules.rate_limits + rules.sequences + rules.bulk_thresholds +
-                rules.data_scope + rules.parameter_blocklist + getattr(rules, "hitl_rules", [])
+                rules.rate_limits + rules.sequences + rules.bulk_thresholds
+                + rules.data_scope + rules.parameter_blocklist + getattr(rules, "hitl_rules", [])
             )
         }
         for s in rules.sequences:

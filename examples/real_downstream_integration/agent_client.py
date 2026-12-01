@@ -37,7 +37,7 @@ class GuardWAFAgentClient:
     ) -> Tuple[int, Dict[str, str], Dict[str, Any]]:
         """
         Dispatches a tool call request through GuardWAF.
-        
+
         Returns:
             Tuple of (http_status_code, response_headers, response_body_json)
         """

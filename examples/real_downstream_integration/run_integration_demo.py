@@ -425,7 +425,7 @@ class IntegrationTestHarness:
         )
         assert req_id not in post_state["recorded_request_ids"], "Unknown tool request ID found downstream!"
 
-        print(f"  [EVIDENCE] Unauthorized action intercepted by Default-Deny rule.")
+        print("  [EVIDENCE] Unauthorized action intercepted by Default-Deny rule.")
         print("  [RESULT] TEST C PASSED: Zero downstream side effects on unauthorized action.")
         self.test_results["TEST_C"] = {
             "status": "PASSED",

@@ -262,10 +262,10 @@ class DownstreamNotificationHandler(http.server.BaseHTTPRequestHandler):
 def run_server(host: str = "127.0.0.1", port: int = 8088):
     server = http.server.ThreadingHTTPServer((host, port), DownstreamNotificationHandler)
     print(f"[{time.strftime('%Y-%m-%d %H:%M:%S')}] Downstream Service listening on http://{host}:{port}")
-    print(f"  - POST /notifications -> Receives harmless demo notification (HMAC protected)")
-    print(f"  - GET  /test-state    -> Independent query of received requests")
-    print(f"  - POST /reset-state   -> Clears in-memory test state")
-    print(f"  - GET  /health        -> Health check")
+    print("  - POST /notifications -> Receives harmless demo notification (HMAC protected)")
+    print("  - GET  /test-state    -> Independent query of received requests")
+    print("  - POST /reset-state   -> Clears in-memory test state")
+    print("  - GET  /health        -> Health check")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
