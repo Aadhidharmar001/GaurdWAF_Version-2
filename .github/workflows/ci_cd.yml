@@ -59,10 +59,9 @@ jobs:
         run: |
           python scripts/verify_package_install.py
           python -m venv /tmp/gw-clean-consumer
-          /tmp/gw-clean-consumer/bin/python -m pip install --upgrade pip 2>/dev/null || /tmp/gw-clean-consumer/Scripts/python -m pip install --upgrade pip
           PY=$(ls /tmp/gw-clean-consumer/bin/python /tmp/gw-clean-consumer/Scripts/python.exe 2>/dev/null | head -n1)
-          $PY -m pip install dist/guardwaf-*.whl
-          $PY -m pip install --find-links dist "dist/guardwaf_gateway-*.whl[postgres]"
+          $PY -m pip install --upgrade pip
+          $PY -m pip install --find-links dist "guardwaf" "guardwaf-gateway[postgres]"
           (cd /tmp && $PY -c "import guardwaf, guardwaf_gateway; w=guardwaf.GuardWAF.from_preset('standard'); assert w.inspect('q', {'sql':'DROP TABLE u;'}).status=='blocked'; print('CLEAN_WHEEL_OK')")
 
   stage2b_live_redis_postgres:
