@@ -194,9 +194,17 @@ def test_crit04_multi_rule_quota_rollback_preserves_rate_on_budget_block(tmp_pat
 
 
 def test_crit04_redis_store_atomic_lua_and_fail_closed():
-    # Without a Redis client, distributed rate/budget enforcement must fail closed rather than silently allowing
+    # Without an initialized Redis client, distributed rate/budget enforcement must fail closed
     uninit = RedisStateStore()
+    uninit._client = None
     with pytest.raises(RuntimeError):
         uninit.try_consume_rate_limits("s1", "t1", [(2, 60)])
     with pytest.raises(RuntimeError):
         uninit.try_consume_budgets("s1", "t1", "amount", 10.0, [(100.0, 60)])
+
+    # When redis package is installed, an unreachable Redis server must also fail closed
+    unreachable = RedisStateStore(redis_url="redis://127.0.0.1:1/0")
+    with pytest.raises(Exception):
+        unreachable.try_consume_rate_limits("s1", "t1", [(2, 60)])
+    with pytest.raises(Exception):
+        unreachable.try_consume_budgets("s1", "t1", "amount", 10.0, [(100.0, 60)])
