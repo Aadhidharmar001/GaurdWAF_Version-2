@@ -4,12 +4,12 @@ from sqlalchemy.orm import sessionmaker
 from app.config import settings
 from app.db.orm_models import Base
 
-# Set connect_args for SQLite fallback
+db_url = settings.get_normalized_database_url()
 connect_args = {}
-if settings.DATABASE_URL.startswith("sqlite"):
+if db_url.startswith("sqlite"):
     connect_args = {"check_same_thread": False}
 
-engine = create_engine(settings.DATABASE_URL, connect_args=connect_args, pool_pre_ping=True)
+engine = create_engine(db_url, connect_args=connect_args, pool_pre_ping=True)
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
@@ -24,12 +24,16 @@ def init_db():
     except Exception:
         pass  # Column already exists
 
-    # Ensure HITL score columns exist
+    # Ensure HITL score and approval columns exist
     for col_def in [
         ("fraud_score", "FLOAT DEFAULT 0.0"),
         ("confidence_score", "FLOAT DEFAULT 0.0"),
         ("risk_level", "VARCHAR(50) DEFAULT 'MEDIUM'"),
         ("risk_reasons", "TEXT"),
+        ("approval_token", "TEXT"),
+        ("approved_by", "VARCHAR(100)"),
+        ("approved_at", "DATETIME"),
+        ("executed_at", "DATETIME"),
     ]:
         try:
             with engine.connect() as conn:

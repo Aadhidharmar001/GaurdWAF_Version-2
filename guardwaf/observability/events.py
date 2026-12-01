@@ -19,6 +19,31 @@ SENSITIVE_PARAM_NAMES = {
     "auth",
 }
 
+SENSITIVE_SUBSTRINGS = (
+    "password",
+    "secret",
+    "token",
+    "api_key",
+    "apikey",
+    "private_key",
+    "privkey",
+    "authorization",
+    "cookie",
+    "auth",
+    "credential",
+    "ssn",
+    "credit_card",
+    "cvv",
+    "cert",
+    "signature",
+    "signing_key",
+)
+
+
+def is_sensitive_key(key: str) -> bool:
+    normalized = key.lower().replace("-", "_").replace(" ", "_")
+    return any(sub in normalized for sub in SENSITIVE_SUBSTRINGS)
+
 
 def redact_sensitive_parameters(parameters: Dict[str, Any]) -> Dict[str, Any]:
     """
@@ -26,10 +51,15 @@ def redact_sensitive_parameters(parameters: Dict[str, Any]) -> Dict[str, Any]:
     """
     redacted = {}
     for k, v in parameters.items():
-        if k.lower() in SENSITIVE_PARAM_NAMES or any(s in k.lower() for s in ["secret", "password", "token"]):
+        if is_sensitive_key(k):
             redacted[k] = "[REDACTED]"
         elif isinstance(v, dict):
             redacted[k] = redact_sensitive_parameters(v)
+        elif isinstance(v, list):
+            redacted[k] = [
+                redact_sensitive_parameters(item) if isinstance(item, dict) else item
+                for item in v
+            ]
         else:
             redacted[k] = v
     return redacted

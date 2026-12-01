@@ -208,4 +208,4 @@ def test_hitl_required_exception(init_guardwaf_client):
             process_refund("cust_hitl", 250.0)
 
         assert exc_info.value.hitl_id.startswith(("hitl_", "pa_"))
-        assert exc_info.value.approval_token is not None
+        assert exc_info.value.approval_token is None

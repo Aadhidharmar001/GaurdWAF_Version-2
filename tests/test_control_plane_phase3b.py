@@ -208,18 +208,34 @@ def test_sdk_policy_client_lkg_fallback_and_latency(cp_container):
 # ============================================================================
 
 
-def test_fastapi_control_plane_endpoints(api_client):
+def test_fastapi_control_plane_endpoints(cp_container, api_client):
+    from guardwaf.control_plane.models.org import Role
+
     # Health
     res = api_client.get("/health")
     assert res.status_code == 200
     assert res.json()["status"] == "HEALTHY"
 
+    # Bootstrap Owner user in org and authenticate via /api/v1/auth/token
+    org = cp_container.org_service.create_organization("Tenant API Org", "tenant-api")
+    usr = cp_container.org_service.create_user("owner@tenant-api.example.com", "Owner", password="correct-password-123")
+    cp_container.org_service.add_member(org.organization_id, usr.user_id, Role.OWNER)
+    tenant_id = org.organization_id
+
+    tok_res = api_client.post(
+        "/api/v1/auth/token",
+        json={"email": "owner@tenant-api.example.com", "password": "correct-password-123", "organization_id": tenant_id},
+    )
+    assert tok_res.status_code == 200
+    auth_headers = {"Authorization": f"Bearer {tok_res.json()['access_token']}"}
+
     # Create Agent
     agent_res = api_client.post(
         "/api/v1/agents",
+        headers=auth_headers,
         json={
             "agent_id": "api_agent_1",
-            "tenant_id": "tenant_api",
+            "tenant_id": tenant_id,
             "name": "API Agent",
         },
     )
@@ -227,23 +243,24 @@ def test_fastapi_control_plane_endpoints(api_client):
     assert agent_res.json()["agent_id"] == "api_agent_1"
 
     # Create Policy
-    pol_res = api_client.post("/api/v1/policies", json={"tenant_id": "tenant_api", "name": "api_policy"})
+    pol_res = api_client.post("/api/v1/policies", headers=auth_headers, json={"tenant_id": tenant_id, "name": "api_policy"})
     assert pol_res.status_code == 200
     policy_id = pol_res.json()["policy_id"]
 
     # Create Version
-    ver_res = api_client.post(f"/api/v1/policies/{policy_id}/versions", json={"rules": {"sequences": []}})
+    ver_res = api_client.post(f"/api/v1/policies/{policy_id}/versions", headers=auth_headers, json={"rules": {"sequences": []}})
     assert ver_res.status_code == 200
 
     # Activate
-    act_res = api_client.post(f"/api/v1/policies/{policy_id}/activate", json={"version_number": 1})
+    act_res = api_client.post(f"/api/v1/policies/{policy_id}/activate", headers=auth_headers, json={"version_number": 1})
     assert act_res.status_code == 200
 
     # Assign
     api_client.post(
         "/api/v1/policies/assignments",
+        headers=auth_headers,
         json={
-            "tenant_id": "tenant_api",
+            "tenant_id": tenant_id,
             "policy_id": policy_id,
             "agent_id": "api_agent_1",
         },
@@ -252,12 +269,13 @@ def test_fastapi_control_plane_endpoints(api_client):
     # Compile Bundle
     bundle_res = api_client.post(
         "/api/v1/bundles/compile",
-        json={"tenant_id": "tenant_api", "agent_id": "api_agent_1"},
+        headers=auth_headers,
+        json={"tenant_id": tenant_id, "agent_id": "api_agent_1"},
     )
     assert bundle_res.status_code == 200
     assert "signature" in bundle_res.json()
 
     # Audit Events
-    audit_res = api_client.get("/api/v1/audit/tenant_api")
+    audit_res = api_client.get(f"/api/v1/audit/{tenant_id}", headers=auth_headers)
     assert audit_res.status_code == 200
     assert len(audit_res.json()) >= 3

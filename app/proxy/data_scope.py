@@ -11,19 +11,7 @@ def evaluate_data_scope(req: ToolCallRequest, rule: DataScopeRule, global_shadow
     is_shadow = rule.shadow_mode or global_shadow
     param_val = req.parameters.get(rule.param_name)
 
-    if rule.check_session_customer_id or rule.param_name == "customer_id":
-        if req.session_context and req.session_context.customer_id:
-            session_cust_id = str(req.session_context.customer_id)
-            target_cust_id = str(param_val) if param_val is not None else None
-
-            if target_cust_id != session_cust_id:
-                status = "shadow_blocked" if is_shadow else "blocked"
-                return RuleResult(
-                    status=status,
-                    outcome=f"Data Scope Mismatch: Session customer_id '{session_cust_id}' does not match requested data customer_id '{target_cust_id}'",
-                    matched_rule=f"data_scope: session_customer_id match required ({rule.param_name})",
-                )
-
+    # Check declared scope IDs list FIRST
     if req.session_context and req.session_context.allowed_scope_ids and param_val is not None:
         allowed_scope_ids = {str(scope_id) for scope_id in req.session_context.allowed_scope_ids}
         if str(param_val) not in allowed_scope_ids:
@@ -33,6 +21,27 @@ def evaluate_data_scope(req: ToolCallRequest, rule: DataScopeRule, global_shadow
                 outcome=f"Declared Scope Violation: Parameter '{rule.param_name}' references '{param_val}' outside allowed scope {sorted(allowed_scope_ids)}",
                 matched_rule=f"data_scope: declared_scope allow-list ({rule.param_name})",
             )
+
+    # Check session customer_id match
+    if rule.check_session_customer_id or rule.param_name == "customer_id":
+        if not req.session_context or not req.session_context.customer_id:
+            if not (req.session_context and req.session_context.allowed_scope_ids):
+                status = "shadow_blocked" if is_shadow else "blocked"
+                return RuleResult(
+                    status=status,
+                    outcome=f"Data Scope Violation: Missing required session customer_id context for protected tool '{rule.tool}'",
+                    matched_rule=f"data_scope: session_customer_id required ({rule.param_name})",
+                )
+        else:
+            session_cust_id = str(req.session_context.customer_id)
+            target_cust_id = str(param_val) if param_val is not None else None
+            if target_cust_id != session_cust_id:
+                status = "shadow_blocked" if is_shadow else "blocked"
+                return RuleResult(
+                    status=status,
+                    outcome=f"Data Scope Mismatch: Session customer_id '{session_cust_id}' does not match requested data customer_id '{target_cust_id}'",
+                    matched_rule=f"data_scope: session_customer_id match required ({rule.param_name})",
+                )
 
     if rule.pattern and param_val is not None:
         if re.match(rule.pattern, str(param_val)):

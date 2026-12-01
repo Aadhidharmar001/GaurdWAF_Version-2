@@ -6,9 +6,10 @@ Interceptors incoming client MCP requests, governs tool discovery, verifies para
 from typing import Any, Callable, List, Optional
 
 from guardwaf.core.action_envelope import ActionEnvelope, compute_envelope_digest
-from guardwaf.exceptions import GuardWAFSecurityError
+from guardwaf.exceptions import GuardWAFSecurityError, GuardWAFTenantBoundaryError
 from guardwaf.mcp.models import MCPToolMetadata, MCPToolRequest, MCPToolResponse
 from guardwaf.sdk.client import GuardWAF
+from guardwaf.sdk.context import get_current_execution_context, get_current_session
 from guardwaf.sdk.runtime_adapter import AgentRuntimeAdapter
 
 
@@ -41,11 +42,28 @@ class MCPGatewayProxy:
         Filters available tools based on GuardWAF policy whitelist. Unauthorized tools are omitted during discovery.
         """
         if allowed_tool_names is None:
-            # Fetch active policy
             active_pol = self.waf.policy
-            if active_pol and hasattr(active_pol, "rules"):
-                # Default allow all if no explicit tool scope restriction
-                allowed_tool_names = None
+            if active_pol and getattr(active_pol, "default_deny", False):
+                rules = active_pol.rules
+                permitted = set(getattr(rules, "allowed_tools", []) or [])
+                for r in (
+                    list(rules.rate_limits)
+                    + list(rules.sequences)
+                    + list(rules.bulk_thresholds)
+                    + list(getattr(rules, "budget_limits", []))
+                    + list(rules.data_scope)
+                    + list(rules.parameter_blocklist)
+                    + list(getattr(rules, "parameter_schemas", []))
+                    + list(getattr(rules, "egress_rules", []))
+                    + list(getattr(rules, "role_permissions", []))
+                    + list(rules.hitl_rules)
+                ):
+                    if r.tool != "*":
+                        permitted.add(r.tool)
+                for s in rules.sequences:
+                    permitted.update(s.get_predecessors())
+                if permitted:
+                    allowed_tool_names = list(permitted)
 
         if allowed_tool_names is not None:
             return [t for t in available_tools if t.name in allowed_tool_names]
@@ -62,10 +80,52 @@ class MCPGatewayProxy:
         # 1. Parameter Digest Integrity Check
         evaluated_digest = compute_envelope_digest(request.arguments)
 
+        # 1b. Propagate verified ExecutionContext / SessionContext identity (never trust client-supplied identity over verified context)
+        exec_ctx = get_current_execution_context()
+        active_session = get_current_session()
+
+        resolved_tenant = request.tenant_id or "default"
+        if exec_ctx and exec_ctx.tenant_id:
+            if resolved_tenant not in ("default", exec_ctx.tenant_id):
+                return MCPToolResponse(
+                    id=request.id,
+                    error={
+                        "code": -32001,
+                        "message": f"GuardWAF Security Error: {GuardWAFTenantBoundaryError(f'MCP tenant_id {resolved_tenant!r} violates verified tenant boundary {exec_ctx.tenant_id!r}', tool_name=request.tool_name)!s}",
+                    },
+                )
+            if resolved_tenant == "default":
+                resolved_tenant = exec_ctx.tenant_id
+        elif resolved_tenant == "default" and active_session and active_session.tenant_id:
+            resolved_tenant = active_session.tenant_id
+
+        resolved_agent = request.agent_id or "default_agent"
+        if resolved_agent in ("default_agent", "mcp_agent"):
+            if exec_ctx and exec_ctx.agent and exec_ctx.agent.agent_id:
+                resolved_agent = exec_ctx.agent.agent_id
+            elif exec_ctx and exec_ctx.authority and exec_ctx.authority.agent_id:
+                resolved_agent = exec_ctx.authority.agent_id
+
+        if exec_ctx and exec_ctx.principal and exec_ctx.principal.principal_id:
+            resolved_principal = exec_ctx.principal.principal_id
+        elif active_session and active_session.principal_id:
+            resolved_principal = active_session.principal_id
+        else:
+            resolved_principal = "anonymous"
+
+        if exec_ctx and exec_ctx.session_id:
+            resolved_session = exec_ctx.session_id
+        elif active_session and active_session.session_id:
+            resolved_session = active_session.session_id
+        else:
+            resolved_session = "sess_default"
+
         envelope = ActionEnvelope(
             protocol="mcp",
-            tenant_id=request.tenant_id,
-            agent_id=request.agent_id,
+            tenant_id=resolved_tenant,
+            agent_id=resolved_agent,
+            principal_id=resolved_principal,
+            session_id=resolved_session,
             tool_name=request.tool_name,
             parameters=request.arguments,
             parameter_digest=evaluated_digest,

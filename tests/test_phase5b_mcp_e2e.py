@@ -32,6 +32,7 @@ def mcp_gateway_env():
     MCP_DOWNSTREAM_CALLS = 0
 
     rules = PolicyRules(
+        allowed_tools=["mcp_lookup", "mcp_delete_table", "mcp_transfer"],
         bulk_thresholds=[BulkThresholdRule(tool="mcp_delete_table", param_name="rows", max_value=100)],
         hitl_rules=[HITLRule(tool="mcp_transfer", condition_param="amount", greater_than=500.0)],
     )

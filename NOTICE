@@ -1,0 +1,18 @@
+GuardWAF
+Copyright 2026 Aadhidharmar T and GuardWAF Security Team Contributors
+
+This product includes software developed for the GuardWAF project
+(https://github.com/Aadhidharmar001/GaurdWAF_Version-2).
+
+Prior Copyright & Licensing Notice:
+- Original project commits (2026) carried the notice:
+  "Copyright (c) 2026 GuardWAF Security Team" under the MIT License
+  prior to adopting Apache License, Version 2.0.
+- The Contributor Covenant Code of Conduct in CODE_OF_CONDUCT.md is
+  adapted from Contributor Covenant, version 2.1:
+  https://www.contributor-covenant.org/version/2/1/code_of_conduct.html
+
+Provenance Note for Maintainer Review:
+- Git commits `65102be` and `c5a8e3f` (PR #1, touching `scripts/smoke_test.py`
+  and `tests/test_smoke_test_script.py`) were authored by `copilot-swe-agent[bot]`
+  and co-authored by `Aadhidharmar001`.

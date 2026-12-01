@@ -4,6 +4,7 @@ Multi-Tenant Organization, User, and Membership Models.
 
 from datetime import datetime, timezone
 from enum import Enum
+from typing import Optional
 
 from pydantic import BaseModel, Field
 
@@ -40,6 +41,7 @@ class User(BaseModel):
     email: str
     display_name: str
     status: UserStatus = UserStatus.ACTIVE
+    password_hash: Optional[str] = Field(default=None, exclude=True)
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 

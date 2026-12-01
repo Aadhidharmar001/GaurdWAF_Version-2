@@ -33,13 +33,18 @@ class ExecutionContext(BaseModel):
     def to_legacy_session_context(self) -> SessionContext:
 
         p_id = self.principal.principal_id if self.principal else None
-        role = self.principal.roles[0] if (self.principal and self.principal.roles) else "user"
+        role = (
+            self.principal.roles[0]
+            if (self.principal and self.principal.roles)
+            else self.metadata.get("user_role", "user")
+        )
         return SessionContext(
             session_id=self.session_id,
             principal_id=p_id,
             tenant_id=self.tenant_id,
             user_role=role,
             customer_id=self.metadata.get("customer_id"),
+            allowed_scope_ids=list(self.metadata.get("allowed_scope_ids", [])),
         )
 
 
@@ -140,11 +145,18 @@ def session(
         else None
     )
 
+    dev_metadata: Dict[str, Any] = {
+        "user_role": ctx.user_role or "user",
+        "allowed_scope_ids": list(ctx.allowed_scope_ids),
+    }
+    if ctx.customer_id:
+        dev_metadata["customer_id"] = ctx.customer_id
+
     dev_exec_ctx = ExecutionContext(
         principal=unverified_principal,
         session_id=session_id,
         tenant_id=tenant_id or "default",
-        metadata={"customer_id": customer_id} if customer_id else {},
+        metadata=dev_metadata,
     )
 
     token_exec = _CURRENT_EXECUTION_CONTEXT.set(dev_exec_ctx)

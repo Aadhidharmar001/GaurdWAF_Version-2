@@ -5,38 +5,41 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
-## [1.0.0-beta.1] - 2026-09-09 — Public Developer Beta Readiness
-
-### Added
-- **Public Developer Beta Starter Kit**: Streamlined onboarding starter project in `examples/external_beta/` with verified downstream execution tracking.
-- **Modern GitHub Issue Forms**: Interactive YAML templates for Bug Reports (`bug_report.yml`), Feature Requests (`feature_request.yml`), and Beta Feedback (`beta_feedback.yml`) with strict zero-sensitive-data warnings.
-- **Beta Release Readiness Checklist**: 12-item pre-release quality gate documented in `docs/public_beta_release_checklist.md`.
-- **Changelog & Versioning Policy**: Defined semantic versioning strategy in `docs/changelog_policy.md`.
-- **Comprehensive Developer Documentation**: Detailed installation paths covering GitHub direct install, local wheel builds, and editable development setups in `docs/getting_started/installation.md`.
+## [1.0.0b2] - 2026-11-30 — Open-Source Public Developer Beta & Dual-Package PyPI Split
 
 ### Changed
-- **Enterprise WAF Framing**: Overhauled `README.md` to clearly position GuardWAF as an Enterprise Agent WAF & Action Guardrail Gateway, contrasting action authorization with traditional LLM output guardrails.
-- **Responsible Disclosure Process**: Upgraded `SECURITY.md` to use GitHub Private Security Advisories directly, removing placeholder emails and defining 48-hour response SLAs.
-- **Contributor Experience**: Expanded `CONTRIBUTING.md` with complete virtualenv setup, linting commands (`ruff`, `flake8`), security invariants, and branch workflows.
-- **Code of Conduct**: Fully aligned `CODE_OF_CONDUCT.md` with Contributor Covenant v2.1 standards.
+- **Relicensed to Apache License 2.0**: Replaced MIT License with Apache License 2.0 across `LICENSE`, `NOTICE`, `pyproject.toml`, `pyproject.gateway.toml`, and project documentation, preserving historical attribution.
+- **Dual-Package Public Distribution**: Separated lightweight in-process Python SDK (`guardwaf`, requiring only `pydantic`, `pyyaml`, `pyjwt`) from the standalone HTTP reverse proxy (`guardwaf-gateway`) with isolated `MANIFEST.in` builds preventing sdist cross-contamination.
+- **Accurate Python Version Alignment (`>=3.10`)**: Updated `requires-python`, PyPI classifiers, and CI matrix to Python 3.10–3.13 matching downstream `mcp` and `sqlalchemy`/`greenlet` wheel compatibility.
+- **Honest Developer Documentation & Cloud Boundary**: Rewrote `README.md`, `installation.md`, `quickstart.md`, `compatibility.md`, `threat_model.md`, `configuration.md`, `troubleshooting.md`, and `release_instructions.md`, and published the future optional `GuardWAF Cloud` architectural proposal (`docs/architecture_guardwaf_cloud.md`).
+
+### Added
+- **Portable Configuration Entrypoint**: Added `GuardWAF.from_config("guardwaf.yaml")` and dual `@waf.protect` / `@protect` decorator ergonomics.
+- **Gateway PostgreSQL Extra**: Added `guardwaf-gateway[postgres]` optional dependency (`psycopg[binary]>=3.1.0`).
+- **Community Templates & Checklists**: Added `.github/PULL_REQUEST_TEMPLATE.md` and `.github/ISSUE_TEMPLATE/config.yml` alongside updated bug report, feature request, and beta feedback templates.
 
 ### Security
-- **Downstream Zero-Execution Invariant**: Re-verified across all core SDK interceptors and external starter kits.
-- **Strict Privacy Sanitization**: Verified telemetry is OFF by default with zero collection of prompts, tool arguments, or customer payloads.
+- **Critical Concurrency & Identity Hardening**:
+  - Enforced rejection of `static_unverified` / unauthenticated sessions in `AuthorityEvaluator` and unconditional authority checks in `AgentRuntimeAdapter` (`CRIT-01`).
+  - Added atomic database state claims (`APPROVED -> EXECUTING -> EXECUTED`/`failed`) before downstream dispatch in `guardwaf-gateway` to block concurrent HITL token replay (`CRIT-02`).
+  - Replaced non-atomic budget/rate accounting with transactional DB quota reservations (`BEGIN IMMEDIATE` / `SELECT ... FOR UPDATE`) in Gateway (`CRIT-03`, `MED-07`) and atomic `try_consume_rate_limits` / `try_consume_budgets` across SDK `MemoryStateStore`, `SQLiteStateStore` (`BEGIN IMMEDIATE` WAL), and `RedisStateStore` (Lua `EVAL`) (`CRIT-04`).
+- **Gateway, Control Plane & SDK Hardening**:
+  - Bound Gateway HITL verification to raw canonical SHA-256 `parameter_digest` preventing >256-char tail and sensitive-field tampering (`HIGH-03`).
+  - Enforced `require_admin_auth` across Gateway `/admin/clear`, `/compliance/report`, `/stream/events`, `/policy/validate`, `/redteam/*`, and `/agent/run`, tightened CORS, and mandated `GUARDWAF_GATEWAY_KEY` in production (`HIGH-04`).
+  - Fixed `guardwaf.identity.enabled: true` strict enforcement, stopped emitting `approval_token` on `PENDING` HITL errors, hardened `guardwaf verify-bundle` HMAC+SHA256 verification, enforced session binding on `GuardWAF.resume()`, verified `ActionEnvelope.parameter_digest`, and added Pydantic `PolicyConfig` preset auto-expansion (`HIGH-05`, `HIGH-07`, `MED-03`–`MED-06`).
+  - Secured `guardwaf[control-plane]` `/api/v1/auth/token` with salted PBKDF2 password authentication, removed static JWT fallback secret, and enforced bearer JWT + RBAC + tenant isolation on all management endpoints (`HIGH-06`, `HIGH-08`).
+  - Upgraded `LangChainAdapter` (`BaseTool`/`StructuredTool` proxy), `LangGraphAdapter` (`@functools.wraps` + signature preservation for `ToolNode`), and `CrewAIAdapter` context propagation (`HIGH-01`, `HIGH-02`, `LOW-03`).
+- **Ephemeral Dev Keys by Default**: Replaced static development key fallbacks in `KeyManager` and Control Plane JWT with per-process CSPRNG generation when `secret_key` / `GUARDWAF_SECRET_KEY` is omitted outside production (while failing closed in production).
+- **Removed Hardcoded Internal Domains**: Replaced internal placeholder domain literals inside packaged default rules and gateway configs with neutral `example.com`.
 
 ---
 
-## [1.0.0] - Phase 6–10 Release (Production Architecture & Product Intelligence)
+## [1.0.0-beta.1] - 2026-09-09 — Initial Public Developer Beta Preparation
 
 ### Added
-- **Phase 10 External Validation Infrastructure**: Evidence registry (`docs/phase10_external_evidence_registry.md`), feedback schemas (`docs/phase10_external_feedback_schema.md`), and automated learning dashboard (`scripts/product_learning_dashboard.py`).
-- **Phase 9 Product Intelligence Framework**: 4-stream evidence separation (engineering, internal validation, opt-in telemetry, external feedback) ensuring zero simulated data leakage into external metrics.
-- **Phase 8 Public Beta Validation**: Interactive Playground (`examples/playground/main.py`) demonstrating live tool interception, HITL gates, prompt injection defense, and emergency agent revocation.
-- **Phase 7 Public Beta Platform**: Reorganized documentation portal, verified 60-second quickstarts, and framework compatibility matrix.
-- **Phase 6 Production Cloud Infrastructure**: Terraform blueprints for AWS ECS Fargate, ALB, RDS PostgreSQL, ElastiCache Redis, and Secrets Manager.
-- **8-Stage CI/CD Automation**: GitHub Actions pipeline covering code quality, pytest test suite, SBOM generation, secret scanning, container build, staging smoke tests, and production approval gates.
-- **Core Security Engine (Phases 1–5)**: Pre-execution `@protect` decorator, declarative YAML/Pydantic rules, SHA-256 parameter digests, HMAC approval tokens, nonce replay protection, $O(1)$ agent kill switch, and multi-tenant isolation.
-- **Framework Adapters**: Production-tested adapters for LangChain, LangGraph, CrewAI, and Model Context Protocol (MCP / FastMCP).
+- Streamlined onboarding starter kits (`examples/external_beta/`, `examples/external_quickstart/`).
+- Initial GitHub YAML issue forms and `SECURITY.md` Private Security Advisory guidance.
+- Deep threat shields (`sqli`, `command_injection`, `path_traversal`, `ssrf`, `dlp`, `prompt_injection`), built-in presets, and tamper-evident SHA-256 audit hash chaining.
 
 ---
 

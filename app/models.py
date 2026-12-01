@@ -38,6 +38,7 @@ class RuleResult(BaseModel):
 
 
 class ToolCallResponse(BaseModel):
+    action_id: Optional[str] = None
     status: str
     message: str
     evaluation_details: Dict[str, Any]
@@ -91,12 +92,22 @@ class ParameterBlocklistRule(BaseModel):
     shadow_mode: bool = False
 
 
+class HITLRule(BaseModel):
+    tool: str
+    condition_param: Optional[str] = None
+    greater_than: Optional[float] = None
+    action: str = "require_hitl"
+    shadow_mode: bool = False
+
+
 class PolicyRules(BaseModel):
     rate_limits: List[RateLimitRule] = []
     sequences: List[SequenceRule] = []
     bulk_thresholds: List[BulkThresholdRule] = []
     data_scope: List[DataScopeRule] = []
     parameter_blocklist: List[ParameterBlocklistRule] = []
+    hitl_rules: List[HITLRule] = []
+    allowed_tools: List[str] = []
 
 
 class PolicyMetadata(BaseModel):
@@ -109,3 +120,5 @@ class PolicyConfig(BaseModel):
     metadata: PolicyMetadata
     shadow_mode: bool = False
     rules: PolicyRules
+    default_deny: bool = True
+    default_action: str = "block"

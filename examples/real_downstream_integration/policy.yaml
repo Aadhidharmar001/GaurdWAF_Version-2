@@ -1,0 +1,43 @@
+metadata:
+  policy_name: real_downstream_integration_policy
+  version: 1.0.0
+  description: Policy for developer demonstration of GuardWAF downstream execution boundaries
+
+shadow_mode: false
+
+rules:
+  # 1. Parameter Blocklist: Block malicious content in notification message
+  parameter_blocklist:
+    - tool: notifications
+      param_name: message
+      blocklist:
+        - "DROP TABLE"
+        - "MALICIOUS_PAYLOAD"
+        - "EXPLOIT"
+        - "INJECTION_ATTACK"
+      action: block
+      shadow_mode: false
+
+  # 2. Bulk Operation Threshold: Limit recipients per call to prevent abuse
+  bulk_thresholds:
+    - tool: notifications
+      param_name: recipient_count
+      max_value: 10
+      action: block
+      shadow_mode: false
+
+  # 3. Human-in-the-Loop Rule: High-urgency notifications require human approval
+  hitl_rules:
+    - tool: notifications
+      condition_param: urgency_level
+      greater_than: 5
+      action: require_hitl
+      shadow_mode: false
+
+  # 4. Explicit Tool Allowlist (Only 'notifications' is permitted)
+  allowed_tools:
+    - notifications
+
+# Enforce default-deny for unknown/unauthorized tools
+default_deny: true
+default_action: block

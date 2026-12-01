@@ -82,6 +82,7 @@ def run_flagship_demo():
     )
 
     rules = PolicyRules(
+        allowed_tools=["lookup_customer", "view_customer_orders", "cancel_order"],
         bulk_thresholds=[BulkThresholdRule(tool="issue_refund", param_name="amount", max_value=5000.0)],
         hitl_rules=[HITLRule(tool="issue_refund", condition_param="amount", greater_than=200.0)],
         parameter_blocklist=[

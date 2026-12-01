@@ -171,9 +171,10 @@ def test_unwrapped_python_function_bypass_reality(waf_client):
 
     assert executed_via_bypass is False
 
-    # REALITY AUDIT: Direct call to func.__wrapped__ in Python bypasses decorator
-    unwrapped_func = process_refund.__wrapped__
-    res = unwrapped_func("cust_1", 50.0)
-    assert executed_via_bypass is True
-    assert res["status"] == "refunded"
-    # Documented Limitation: In-process decorators secure tool loops, but cannot prevent a malicious developer with Python reflection access from executing __wrapped__.
+    # HARDENED AUDIT: Trivial __wrapped__ access is stripped from the decorator
+    assert not hasattr(process_refund, "__wrapped__")
+    with pytest.raises(AttributeError):
+        _ = process_refund.__wrapped__
+    assert executed_via_bypass is False
+    # Documented Limitation: In-process decorators secure tool execution loops and strip __wrapped__,
+    # but cannot provide an OS-level sandbox against malicious in-process code reflection.

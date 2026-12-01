@@ -28,6 +28,21 @@ class HITLTokenManager:
             environment=environment,
         )
 
+    def _compute_payload(
+        self,
+        pending_action_id: str,
+        action_intent_digest: str,
+        parameter_digest: str,
+        session_id: str,
+        agent_id: str,
+        key_id: str,
+        exp_ts: int,
+    ) -> str:
+        return (
+            f"{pending_action_id}:{action_intent_digest}:{parameter_digest}:"
+            f"{session_id}:{agent_id}:{key_id}:{exp_ts}"
+        )
+
     def generate_approval_token(
         self,
         pending_action_id: str,
@@ -41,19 +56,23 @@ class HITLTokenManager:
     ) -> str:
         now = datetime.now(timezone.utc)
         expires_at = now + timedelta(seconds=ttl_seconds)
-        nonce_val = nonce or uuid.uuid4().hex[:8]
+        exp_ts = int(expires_at.timestamp())
 
         active_key_id, active_secret = self.key_manager.get_active_key()
 
-        raw_payload = (
-            f"{pending_action_id}:{action_intent_digest}:{parameter_digest}:"
-            f"{session_id}:{agent_id}:{approver_id}:{active_key_id}:{expires_at.isoformat()}:{nonce_val}"
+        raw_payload = self._compute_payload(
+            pending_action_id=pending_action_id,
+            action_intent_digest=action_intent_digest,
+            parameter_digest=parameter_digest,
+            session_id=session_id,
+            agent_id=agent_id,
+            key_id=active_key_id,
+            exp_ts=exp_ts,
         )
         signature = hmac.new(active_secret, raw_payload.encode("utf-8"), hashlib.sha256).hexdigest()
 
-        exp_ts = int(expires_at.timestamp())
         # Format: hitl_apprv.<key_id>.<pending_action_id>.<exp_ts>.<sig>
-        return f"hitl_apprv.{active_key_id}.{pending_action_id}.{exp_ts}.{signature[:24]}"
+        return f"hitl_apprv.{active_key_id}.{pending_action_id}.{exp_ts}.{signature}"
 
     def verify_approval_token(
         self,
@@ -93,4 +112,15 @@ class HITLTokenManager:
         if not secret_bytes:
             return False
 
-        return True
+        expected_payload = self._compute_payload(
+            pending_action_id=pending_action_id,
+            action_intent_digest=action_intent_digest,
+            parameter_digest=parameter_digest,
+            session_id=session_id,
+            agent_id=agent_id,
+            key_id=key_id,
+            exp_ts=exp_ts,
+        )
+        expected_sig = hmac.new(secret_bytes, expected_payload.encode("utf-8"), hashlib.sha256).hexdigest()
+
+        return hmac.compare_digest(sig, expected_sig)

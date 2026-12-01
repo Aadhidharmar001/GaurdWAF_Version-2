@@ -1,92 +1,84 @@
-# Installation & Package Management Guide
+# GuardWAF Installation Guide
 
-GuardWAF is currently in **Public Developer Beta** (Python **3.9 – 3.13**).
-
----
-
-> [!NOTE]
-> ### 📢 Public Beta Installation Notice
-> During the public developer beta, GuardWAF is distributed directly via **GitHub source releases** and **pre-built release wheels**.
-> 
-> General release publication to the public Python Package Index (PyPI) via `pip install guardwaf` will occur upon completion of independent developer beta validation.
->
-> Supported beta installation methods are documented below.
+GuardWAF supports **Python 3.10, 3.11, 3.12, and 3.13** (`requires-python >= 3.10`).
 
 ---
 
-## 📦 Supported Beta Installation Methods
+## 1. Install the Core Python SDK (`guardwaf`)
 
-### Method 1: Install Directly from GitHub (Recommended for Beta Testers)
-You can install GuardWAF directly from the official GitHub repository without cloning:
+The core SDK runs in-process with minimal dependencies (`pydantic`, `pyyaml`, `pyjwt`) and no external database or network server requirements.
 
 ```bash
-# Core package
-pip install "git+https://github.com/Aadhidharmar001/GaurdWAF_Version-2.git"
-
-# With specific framework extras (e.g. LangChain, LangGraph, MCP)
-pip install "guardwaf[all] @ git+https://github.com/Aadhidharmar001/GaurdWAF_Version-2.git"
-```
-
----
-
-### Method 2: Build & Install Local Release Wheel
-For air-gapped environments, CI pipelines, or offline testing:
-
-```bash
-# 1. Clone repository
-git clone https://github.com/Aadhidharmar001/GaurdWAF_Version-2.git
-cd GaurdWAF_Version-2
-
-# 2. Build official wheel artifact
-python scripts/build_release.py
-
-# 3. Install the generated .whl package
-pip install dist/guardwaf-1.0.0-py3-none-any.whl
-```
-
----
-
-### Method 3: Editable Development Installation
-For contributors and developers modifying or extending GuardWAF adapters:
-
-```bash
-git clone https://github.com/Aadhidharmar001/GaurdWAF_Version-2.git
-cd GaurdWAF_Version-2
-
-# Create isolated virtual environment
 python -m venv .venv
-source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+# Linux / macOS:
+source .venv/bin/activate
+# Windows PowerShell:
+# .venv\Scripts\Activate.ps1
 
-# Install in editable mode with all development and test dependencies
-pip install -e ".[all]"
+pip install --upgrade pip
+pip install guardwaf
 ```
 
----
+### Optional SDK Extras
 
-## 🧩 Optional Framework Extras
-
-When installing via GitHub or local editable mode, you can select specific extras:
-
-| Extra Flag | Description | Included Packages |
-| :--- | :--- | :--- |
-| `guardwaf[langchain]` | LangChain tool interceptor adapter | `langchain-core` |
-| `guardwaf[langgraph]` | LangGraph state graph node gate | `langgraph` |
-| `guardwaf[crewai]` | CrewAI agent tool adapter | `crewai` |
-| `guardwaf[mcp]` | FastMCP and standard MCP gateway | `mcp`, `fastmcp` |
-| `guardwaf[redis]` | Distributed Redis session & token cache | `redis` |
-| `guardwaf[all]` | Complete bundle of all adapters and extras | All optional dependencies |
-
----
-
-## 🚀 Verifying Your Installation
-
-Verify that the GuardWAF engine and CLI/SDK are functional:
+Install only the integrations your application uses:
 
 ```bash
-python -c "import guardwaf; print('GuardWAF Version:', guardwaf.__version__)"
+pip install "guardwaf[langchain]"       # langchain-core tools
+pip install "guardwaf[langgraph]"       # langgraph node / tool gating
+pip install "guardwaf[crewai]"          # crewai agent tools
+pip install "guardwaf[mcp]"             # Model Context Protocol (MCP) SDK
+pip install "guardwaf[redis]"           # RedisStateStore multi-process backend
+pip install "guardwaf[sql]"             # sqlparse support
+pip install "guardwaf[observability]"   # prometheus-client + opentelemetry-api
+pip install "guardwaf[all]"             # All optional SDK integrations
 ```
 
-Expected output:
-```text
-GuardWAF Version: 1.0.0
+---
+
+## 2. Install the Standalone HTTP Gateway (`guardwaf-gateway`)
+
+If you want a process-isolated HTTP reverse proxy (`POST /proxy/tool`), install `guardwaf-gateway`:
+
+```bash
+pip install guardwaf-gateway
+
+# Include PostgreSQL driver (psycopg3) for production deployments:
+pip install "guardwaf-gateway[postgres]"
 ```
+
+Verify both CLI entry points:
+
+```bash
+guardwaf --help
+guardwaf-gateway --version
+```
+
+---
+
+## 3. Installing Pre-Release Local Build Artifacts (Before PyPI Publication)
+
+If `guardwaf` is not yet published to your package index, build and install from local artifacts without using editable mode (`-e`):
+
+```bash
+# In the GuardWAF repo:
+python scripts/build_release.py
+twine check dist/*
+
+# In your separate application virtualenv:
+pip install dist/guardwaf-1.0.0b2-py3-none-any.whl
+pip install --find-links dist dist/guardwaf_gateway-1.0.0b2-py3-none-any.whl
+```
+
+---
+
+## 4. Verifying Your Installation
+
+Run outside the GuardWAF repository directory:
+
+```bash
+python -c "import guardwaf; print('GuardWAF:', guardwaf.__version__, guardwaf.__file__)"
+guardwaf presets
+```
+
+Expected output confirms `guardwaf` loads from your virtualenv's `site-packages` directory and lists built-in presets (`standard`, `strict`, `fintech`, `devops`, `rag`).

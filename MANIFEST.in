@@ -1,0 +1,15 @@
+include README.md
+include LICENSE
+include NOTICE
+include CHANGELOG.md
+recursive-include guardwaf py.typed *.yaml *.yml *.html *.css *.js
+prune guardwaf_gateway
+prune tests
+prune audit_tests
+prune benchmarks
+prune infra
+prune examples
+prune app
+prune data
+prune static
+global-exclude *.db *.sqlite *.sqlite3 *.zip *.env *.pyc __pycache__

@@ -3,11 +3,14 @@ Cryptographic Key Management & Production Key Rotation Module.
 Provides secure secret key resolution, environment checks, and multi-key keyring management.
 """
 
+import logging
 import os
+import secrets
 from typing import Dict, Optional, Tuple
 
 from guardwaf.exceptions import GuardWAFConfigurationError
 
+logger = logging.getLogger(__name__)
 DEFAULT_DEV_KEY = "gw_secret_default_development_key"
 
 
@@ -38,7 +41,14 @@ class KeyManager:
                     "is required in production environment. Refusing to initialize with default development key."
                 )
 
-        primary_key = resolved_primary or DEFAULT_DEV_KEY
+        # In non-production when no key is provided, generate a cryptographically random
+        # ephemeral per-process key rather than a static world-readable secret.
+        if not resolved_primary:
+            logger.warning(
+                "GUARDWAF_SECRET_KEY not configured; generating ephemeral per-process HMAC key. "
+                "Tokens and signed bundles created in this process will not persist across restarts."
+            )
+        primary_key = resolved_primary or secrets.token_hex(32)
 
         # 3. Construct Keyring
         self._keyring: Dict[str, bytes] = {}

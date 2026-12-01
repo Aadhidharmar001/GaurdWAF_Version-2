@@ -3,8 +3,9 @@ Organization & User Membership Lifecycle Service with Strict Tenant Isolation.
 """
 
 import uuid
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
+from guardwaf.control_plane.auth.jwt import hash_password, verify_password
 from guardwaf.control_plane.models.org import (
     Organization,
     OrganizationMembership,
@@ -28,16 +29,61 @@ class OrgService:
         self._orgs[org_id] = org
         return org
 
-    def create_user(self, email: str, display_name: str) -> User:
+    def create_user(
+        self, email: str, display_name: str, password: Optional[str] = None
+    ) -> User:
         user_id = f"usr_{uuid.uuid4().hex[:10]}"
+        pwd_hash = hash_password(password) if password is not None else None
         user = User(
             user_id=user_id,
-            email=email,
+            email=email.strip().lower(),
             display_name=display_name,
             status=UserStatus.ACTIVE,
+            password_hash=pwd_hash,
         )
         self._users[user_id] = user
         return user
+
+    def get_user_by_email(self, email: str) -> Optional[User]:
+        norm = email.strip().lower()
+        for u in self._users.values():
+            if u.email.strip().lower() == norm:
+                return u
+        return None
+
+    def set_user_password(self, user_id: str, password: str) -> None:
+        user = self._users.get(user_id)
+        if not user:
+            raise GuardWAFConfigurationError(f"User '{user_id}' not found.")
+        user.password_hash = hash_password(password)
+
+    def authenticate_user(
+        self, email: str, password: str, organization_id: Optional[str] = None
+    ) -> Tuple[User, OrganizationMembership]:
+        """Verifies user credentials and active organization membership."""
+        if not email or not password:
+            raise GuardWAFSecurityError("Email and password are required.", tool_name="cp_auth")
+
+        user = self.get_user_by_email(email)
+        if not user or user.status != UserStatus.ACTIVE or not user.password_hash:
+            raise GuardWAFSecurityError("Invalid credentials.", tool_name="cp_auth")
+
+        if not verify_password(password, user.password_hash):
+            raise GuardWAFSecurityError("Invalid credentials.", tool_name="cp_auth")
+
+        memberships = [m for m in self._memberships if m.user_id == user.user_id]
+        if organization_id:
+            memberships = [m for m in memberships if m.organization_id == organization_id]
+        if not memberships:
+            raise GuardWAFSecurityError(
+                "User does not hold active membership in the requested organization.",
+                tool_name="cp_auth",
+            )
+        membership = memberships[0]
+        org = self._orgs.get(membership.organization_id)
+        if not org or org.status != OrgStatus.ACTIVE:
+            raise GuardWAFSecurityError("Organization is missing or suspended.", tool_name="cp_auth")
+        return user, membership
 
     def add_member(self, organization_id: str, user_id: str, role: Role) -> OrganizationMembership:
         if organization_id not in self._orgs:

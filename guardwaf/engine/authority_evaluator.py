@@ -24,13 +24,27 @@ class AuthorityEvaluator:
     def __init__(self, strict_mode: bool = False):
         self.strict_mode = strict_mode
 
+    def evaluate(
+        self,
+        context: Optional[ExecutionContext] = None,
+        tool_name: str = "tool",
+        parameters: Optional[Dict[str, Any]] = None,
+        **kwargs: Any,
+    ) -> Tuple[bool, Optional[str]]:
+        """Convenience and compatibility alias for evaluate_authority."""
+        return self.evaluate_authority(
+            context=context,
+            tool_name=tool_name,
+            parameters=parameters or {},
+        )
+
     def evaluate_authority(
         self,
         context: Optional[ExecutionContext],
         tool_name: str,
         parameters: Dict[str, Any],
     ) -> Tuple[bool, Optional[str]]:
-        # 1. Execution Context Exists?
+        # 1. Execution Context Exists and Is Cryptographically Verified?
         if not context or not context.principal:
             if self.strict_mode:
                 raise GuardWAFUnverifiedContextError(
@@ -38,6 +52,19 @@ class AuthorityEvaluator:
                 )
             # In legacy / dev mode, allow execution to proceed to standard policy engine
             return True, None
+
+        auth_method = (getattr(context.principal, "authentication_method", None) or "").strip().lower()
+        if self.strict_mode and auth_method in {
+            "",
+            "static_unverified",
+            "unverified",
+            "none",
+            "anonymous",
+            "dev",
+        }:
+            raise GuardWAFUnverifiedContextError(
+                f"Action '{tool_name}' blocked: GuardWAF strict_identity mode rejects unverified context authentication ('{auth_method or 'none'}'). Use verified_session()."
+            )
 
         principal = context.principal
         agent = context.agent

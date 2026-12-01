@@ -1,0 +1,49 @@
+# GuardWAF Security Remediation Log
+
+**Target Release:** `1.0.0b2` (`guardwaf` + `guardwaf-gateway`)  
+**Baseline Reference:** [BASELINE.md](BASELINE.md)
+
+This log maps every audit finding to its exact code changes, architectural mechanism, and residual operational boundaries.
+
+---
+
+## 1. Critical Findings Remediated
+
+| Finding | Root Cause Fixed | Files Modified | Mechanism Implemented | Residual Boundary |
+| :--- | :--- | :--- | :--- | :--- |
+| **CRIT-01** | `AuthorityEvaluator.evaluate_authority` accepted any non-None `principal` (including `waf.session()` `static_unverified`), and `AgentRuntimeAdapter.authorize_action` skipped checks when `exec_ctx is None`. | `guardwaf/engine/authority_evaluator.py`<br>`guardwaf/sdk/runtime_adapter.py` | When `strict_mode=True`, `AuthorityEvaluator` now rejects `authentication_method in {"", "static_unverified", "unverified", "none", "anonymous", "dev"}` with `GuardWAFUnverifiedContextError`. `AgentRuntimeAdapter.authorize_action` calls `evaluate_authority` unconditionally. | Developers intentionally running `strict_identity=False` may still use `waf.session(...)` for dev workflows. |
+| **CRIT-02** | Gateway checked `HitlQueue.executed_at is None` before downstream HTTP dispatch and updated `executed_at` only after HTTP returned. | `guardwaf_gateway/db/orm_models.py`<br>`guardwaf_gateway/db/database.py`<br>`guardwaf_gateway/main.py` | Added `execution_started_at` + `_claim_hitl_entry_atomically()` ending read tx cleanly (`db.commit()`) and running `UPDATE hitl_queue SET status='executing', execution_started_at=... WHERE id=:id AND status='approved' AND executed_at IS NULL` (using `BEGIN IMMEDIATE` + `busy_timeout=30000` on SQLite). Downstream 2xx transitions `executing -> executed`; downstream errors transition `executing -> failed` (never reopening `approved`). | If a downstream API crashes after committing a partial charge, provider idempotency keys remain necessary to prevent remote retries outside GuardWAF. |
+| **CRIT-03** | Gateway scanned `AuditLog` before evaluation and wrote `AuditLog` later (TOCTOU race under concurrent HTTP requests). | `guardwaf_gateway/db/orm_models.py`<br>`guardwaf_gateway/proxy/quota.py`<br>`guardwaf_gateway/proxy/interceptor.py`<br>`guardwaf_gateway/main.py` | Added `PolicyQuotaState` + `QuotaEvent` tables and transactional `try_consume_quota_batch()` (SQLite `BEGIN IMMEDIATE` WAL write lock / `:memory:` `RLock` / PostgreSQL `INSERT ... ON CONFLICT DO NOTHING` + `SELECT ... FOR UPDATE`). Moved stateless/HITL checks before quota mutation so blocked/pending calls consume `0` budget. Updated `/admin/clear` to purge quota tables. | Multi-worker Gateway requires PostgreSQL or shared WAL filesystem SQLite (live Postgres execution verified via DDL compile locally and CI job, not local server daemon). |
+| **CRIT-04** | SDK `evaluate()` performed read-only rate/budget checks while `record_execution()` inserted rows post-evaluation, causing races in `SQLiteStateStore` and `RedisStateStore`. | `guardwaf/state/base.py`<br>`guardwaf/state/memory.py`<br>`guardwaf/state/sqlite.py`<br>`guardwaf/state/redis.py`<br>`guardwaf/engine/evaluator.py`<br>`guardwaf/sdk/client.py` | Added atomic `try_consume_rate_limits`, `try_consume_budgets`, and compensating `refund_*` hooks across `MemoryStateStore` (RLock), `SQLiteStateStore` (`BEGIN IMMEDIATE` + WAL + `busy_timeout=30000`), and `RedisStateStore` (atomic Lua `EVAL` scripts, failing closed if client missing). `ActionEvaluator.evaluate()` atomically reserves quotas once and `record_execution()` avoids double-counting via `_consumed_intents`. `GuardWAF.inspect(..., record_on_allow=False)` stays dry-run. | Live Redis cluster execution deferred to CI service container (fail-closed verified locally). |
+
+---
+
+## 2. High Findings Remediated
+
+| Finding | Summary of Fix | Files Modified |
+| :--- | :--- | :--- |
+| **HIGH-01** | Added `_GuardWAFProtectedLangChainTool(BaseTool)` Pydantic v2 proxy in `LangChainAdapter` preserving schema/description/sync+async (`_run`, `_arun`, `.invoke`, `.ainvoke`) and passing `ensure_config()` cleanly for `StructuredTool`. | `guardwaf/integrations/langchain.py` |
+| **HIGH-02** | Added `@functools.wraps(tool_func)`, `__signature__` preservation, `inspect.signature` positional argument binding, async callable support, and `BaseTool` delegation in `LangGraphAdapter`. | `guardwaf/integrations/langgraph.py` |
+| **HIGH-03** | Stored canonical raw SHA-256 `parameter_digest` (`compute_parameter_digest(parameters)`) on `HitlQueue` at creation time, signed tokens with it, and enforced `hmac.compare_digest` verification in `proxy_tool_call` while keeping sanitized UI parameters redacted. | `guardwaf_gateway/db/orm_models.py`<br>`guardwaf_gateway/db/database.py`<br>`guardwaf_gateway/hitl/queue_manager.py`<br>`guardwaf_gateway/main.py` |
+| **HIGH-04** | Applied `Depends(require_admin_auth)` to `/admin/clear`, `/stream/events`, `/redteam/scenarios`, `/redteam/simulate/{scenario_id}`, `/compliance/report`, `/policy/validate`, `/agent/run`. Locked CORS via `GUARDWAF_CORS_ORIGINS` without `*` + credentials. Required non-empty `GATEWAY_API_KEY` when `ENVIRONMENT=production` (at `Settings` validation, runtime config validation, and `/proxy/tool`). Updated `tests/test_product_audit_cli_adapters.py` to supply admin headers. | `guardwaf_gateway/config.py`<br>`guardwaf_gateway/main.py`<br>`tests/test_product_audit_cli_adapters.py` |
+| **HIGH-05** | Mapped explicit `guardwaf.identity.enabled: true` in YAML (`"enabled" in model_fields_set`) to `strict_identity = True` unless `identity.strict: false` is explicitly specified. | `guardwaf/core/policy.py` |
+| **HIGH-06** | Added warning log on non-prod ephemeral CSPRNG key generation in `guardwaf/core/keys.py`. Removed hardcoded `"prod_master_secret_key_phase5a_secure_998877"` default from `guardwaf/control_plane/auth/jwt.py`, replaced with ephemeral CSPRNG dev key + fail-closed `GuardWAFConfigurationError` in production + per-user 16-byte salted PBKDF2 hashes. | `guardwaf/core/keys.py`<br>`guardwaf/control_plane/auth/jwt.py` |
+| **HIGH-07** | Removed pre-approval token generation from `ActionEvaluator._create_pending_action`; `PendingAction.approval_token` and `GuardWAFHITLRequiredError.approval_token` are now `None` until human approval. Updated `tests/test_sdk_enforcement.py`. | `guardwaf/engine/evaluator.py`<br>`tests/test_sdk_enforcement.py` |
+| **HIGH-08** | Added salted PBKDF2 `password_hash` storage & `authenticate_user()` in `OrgService`; gated `/api/v1/auth/token` behind password verification (`401` on invalid credentials) and protected all `/api/v1/*` management, audit, HITL, bundle, incident, SSE, and lockdown endpoints with bearer JWT + `RBACManager` + `verify_tenant_isolation`. Updated `tests/test_control_plane_phase3b.py` to authenticate via `/auth/token`. | `guardwaf/control_plane/models/org.py`<br>`guardwaf/control_plane/services/org_service.py`<br>`guardwaf/control_plane/app.py`<br>`tests/test_control_plane_phase3b.py` |
+
+---
+
+## 3. Medium & Low Findings Remediated
+
+| Finding | Summary of Fix | Files Modified |
+| :--- | :--- | :--- |
+| **MED-01** | Verified isolated SDK vs Gateway sdist builds cleanly prune cross-package code and `guardwaf-gateway[postgres]` resolves `psycopg 3.3.9`; live PostgreSQL server test configured in CI (`ci_cd.yml`). | `MANIFEST.in` / `scripts/build_release.py` (prior OSS pass), `.github/workflows/ci_cd.yml` |
+| **MED-02** | Verified `requires-python >= 3.10` enforcement rejects Python 3.9 cleanly and passes on Python 3.10–3.13. | `pyproject.toml`, `pyproject.gateway.toml` (prior OSS pass) |
+| **MED-03** | Updated `guardwaf verify-bundle` to recompute canonical SHA-256 `bundle_digest`, require verification key (`--key` or `GUARDWAF_SECRET_KEY`), verify HMAC-SHA256 `signature`, and fail exit code `1` on any mismatch or missing key. | `guardwaf/cli.py` |
+| **MED-04** | Enforced non-None matching `SessionContext` (and `strict_identity` / `delegating_principal` check) inside `GuardWAF.resume()`. Updated `tests/test_adversarial_hitl.py` fixtures to enter matching session contexts when testing replay/tampering/rogue signatures. | `guardwaf/sdk/client.py`<br>`tests/test_adversarial_hitl.py` |
+| **MED-05** | Verified canonical `parameter_digest` inside `AgentRuntimeAdapter.authorize_action()` via `hmac.compare_digest`. | `guardwaf/sdk/runtime_adapter.py` |
+| **MED-06** | Added `model_post_init` on `guardwaf.core.models.PolicyConfig` (with thread-local recursion guard) and `guardwaf_gateway.models.PolicyConfig` to expand `presets` upon direct Python construction. | `guardwaf/core/models.py`<br>`guardwaf_gateway/models.py` |
+| **MED-07** | Added `window_seconds` and `scope` (`session`/`agent`/`tenant`/`global`) + `tenant_id` on `ToolCallRequest` in Gateway models and rewrote `rate_limiter.py` to delegate atomically to `proxy/quota.py`. | `guardwaf_gateway/models.py`<br>`guardwaf_gateway/proxy/rate_limiter.py`<br>`guardwaf_gateway/proxy/quota.py` |
+| **LOW-01** | Updated `README.md`, `CHANGELOG.md`, `docs/getting_started/compatibility.md`, `docs/threat_model.md`, `docs/troubleshooting.md`, and `docs/configuration.md` to accurately describe remediated security guarantees and real remaining operational boundaries. | Documentation markdown files |
+| **LOW-02** | Replaced hardcoded fake latency/SSE output in `guardwaf runtime-status` with real SDK version, environment, signing-key presence, detected policy path, and local SQLite DB status. | `guardwaf/cli.py` |
+| **LOW-03** | Updated `BaseFrameworkAdapter.evaluate_envelope` and `CrewAIAdapter` so ambient `ExecutionContext` / `SessionContext` (`tenant_id`, `agent_id`, `principal_id`, `session_id`) propagates across adapters. | `guardwaf/integrations/base.py`<br>`guardwaf/integrations/crewai.py` |

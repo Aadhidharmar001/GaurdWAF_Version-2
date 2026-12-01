@@ -1,0 +1,67 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "guardwaf-gateway"
+version = "1.0.0b3"
+description = "GuardWAF Standalone Governance Reverse-Proxy Gateway & HITL Server"
+readme = "README.md"
+authors = [
+    { name = "Aadhidharmar T", email = "security@guardwaf.io" }
+]
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+keywords = [
+    "ai-security",
+    "agent-gateway",
+    "waf",
+    "reverse-proxy",
+    "hitl",
+    "guardrails",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: System Administrators",
+    "License :: OSI Approved :: Apache Software License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Security",
+    "Topic :: Internet :: WWW/HTTP :: HTTP Servers",
+    "Typing :: Typed",
+]
+dependencies = [
+    "guardwaf>=1.0.0b3",
+    "fastapi>=0.100.0",
+    "uvicorn>=0.20.0",
+    "sqlalchemy>=2.0.0",
+    "pydantic>=2.0.0,<3.0.0",
+    "pydantic-settings>=2.0.0",
+    "pyyaml>=6.0.0,<7.0.0",
+]
+
+[project.optional-dependencies]
+postgres = ["psycopg[binary]>=3.1.0"]
+
+[project.urls]
+Homepage = "https://github.com/Aadhidharmar001/GaurdWAF_Version-2"
+Repository = "https://github.com/Aadhidharmar001/GaurdWAF_Version-2"
+Documentation = "https://github.com/Aadhidharmar001/GaurdWAF_Version-2/tree/main/docs"
+Issues = "https://github.com/Aadhidharmar001/GaurdWAF_Version-2/issues"
+Changelog = "https://github.com/Aadhidharmar001/GaurdWAF_Version-2/blob/main/CHANGELOG.md"
+
+[project.scripts]
+guardwaf-gateway = "guardwaf_gateway.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["guardwaf_gateway*"]
+exclude = ["guardwaf", "guardwaf.*", "tests*", "audit_tests*", "examples*", "scripts*", "app*"]
+
+[tool.setuptools.package-data]
+guardwaf_gateway = ["py.typed", "*.yaml", "*.yml"]

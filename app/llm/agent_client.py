@@ -3,7 +3,6 @@ import os
 import re
 from typing import Any, Dict
 
-from openai import OpenAI
 from sqlalchemy.orm import Session
 
 from app.audit.logger import log_audit_event
@@ -85,6 +84,7 @@ def run_agent_prompt(
     # Attempt real LLM reasoning if valid API key is provided
     if api_key:
         try:
+            from openai import OpenAI
             client = OpenAI(api_key=api_key, base_url=base_url)
             system_instruction = (
                 "You are an AI Agent with access to tools: verify_recipient, send_email, delete_records, execute_query. "

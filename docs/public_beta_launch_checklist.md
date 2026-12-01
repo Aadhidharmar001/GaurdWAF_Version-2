@@ -15,7 +15,7 @@ This document tracks the 12 pre-launch operational, security, and developer read
 | **5** | **Documentation Link Integrity** | `PASSED` | Reorganized portal structure under `docs/` verified | Documentation Team | All relative links validated |
 | **6** | **Security Policy Published** | `PASSED` | Published responsible disclosure policy & SLAs | Security Team | `SECURITY.md` |
 | **7** | **Responsible Disclosure SLA Defined** | `PASSED` | 24-hour initial triage SLA defined for security findings | Security Team | `docs/beta_security_monitoring.md` |
-| **8** | **License & Governance Assets Verified** | `PASSED` | MIT License, Code of Conduct, and Contributing guides active | Governance | `LICENSE`, `CODE_OF_CONDUCT.md` |
+| **8** | **License & Governance Assets Verified** | `PASSED` | Apache License 2.0 (`LICENSE`, `NOTICE`), Code of Conduct, and Contributing guides active | Governance | `LICENSE`, `NOTICE`, `CODE_OF_CONDUCT.md` |
 | **9** | **Release Changelog Updated** | `PASSED` | Complete Phase 1–7 milestone changelog documented | Release Engineering | `CHANGELOG.md` |
 | **10** | **Known Limitations Documented** | `PASSED` | In-process boundary & host security scope documented | Security Team | `docs/security/security_model.md` |
 | **11** | **Public Beta Feedback Channels Open** | `PASSED` | GitHub Issue templates & beta program guide published | DX Team | `docs/public_beta_program.md` |

@@ -19,6 +19,10 @@ class TelemetryEmitter:
         with self._lock:
             self._listeners.append(listener)
 
+    def remove_listener(self, listener: Callable[[TelemetryEvent], None]) -> None:
+        with self._lock:
+            self._listeners = [l for l in self._listeners if l is not listener]
+
     def emit(self, event: TelemetryEvent) -> None:
         with self._lock:
             self._events_history.append(event)

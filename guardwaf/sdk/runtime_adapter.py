@@ -4,10 +4,12 @@ Provides a unified authorization interface for all agent frameworks (LangChain, 
 Routes 100% of security evaluations through the single GuardWAF core engine.
 """
 
+import hmac
 import uuid
 from typing import Optional, Tuple
 
 from guardwaf.core.action_envelope import ActionEnvelope
+from guardwaf.core.canonical import compute_parameter_digest
 from guardwaf.core.grants import ActionGrant
 from guardwaf.core.models import ActionIntent, PendingAction, SessionContext
 from guardwaf.sdk.client import GuardWAF
@@ -36,22 +38,35 @@ class AgentRuntimeAdapter:
         # 1. Local O(1) Hot-Path Kill Switch Check
         self.revocation_client.check_kill_switch_local(envelope.tenant_id, envelope.agent_id)
 
-        # 2. Check Execution Context Authority
-        exec_ctx = get_current_execution_context()
-        if exec_ctx and exec_ctx.principal:
-            self.waf.authority_evaluator.evaluate(
-                principal=exec_ctx.principal,
-                agent=exec_ctx.agent,
-                authority=exec_ctx.authority,
-                tool_name=envelope.tool_name,
-                parameters=envelope.parameters,
+        # 1b. Parameter Digest Integrity Verification (MED-05)
+        expected_digest = compute_parameter_digest(envelope.parameters)
+        if not envelope.parameter_digest or not hmac.compare_digest(envelope.parameter_digest, expected_digest):
+            return (
+                False,
+                f"CRITICAL: Envelope parameter digest mismatch for tool '{envelope.tool_name}': parameters tampered.",
+                None,
+                None,
             )
 
+        # 2. Check Execution Context Authority (unconditionally invoke evaluator so strict_identity enforces verified_session)
+        exec_ctx = get_current_execution_context()
+        self.waf.authority_evaluator.evaluate_authority(
+            context=exec_ctx,
+            tool_name=envelope.tool_name,
+            parameters=envelope.parameters,
+        )
+
         # 3. Construct ActionIntent for Policy Evaluation
+        from guardwaf.sdk.context import get_current_session
+
+        active_session = get_current_session()
         s_ctx = SessionContext(
             session_id=envelope.session_id,
             principal_id=envelope.principal_id,
             tenant_id=envelope.tenant_id,
+            customer_id=active_session.customer_id if active_session else None,
+            user_role=active_session.user_role if active_session else "user",
+            allowed_scope_ids=list(active_session.allowed_scope_ids) if active_session else [],
         )
 
         intent = ActionIntent(
@@ -67,7 +82,8 @@ class AgentRuntimeAdapter:
         rule_res = self.waf.evaluator.evaluate(intent)
         status = rule_res.status.lower()
 
-        if status == "allowed":
+        if status in ("allowed", "shadow_blocked"):
+            self.waf.evaluator.record_execution(intent, status)
             grant = self.waf.signer.issue_grant(intent)
             return True, None, grant, None
 
@@ -75,7 +91,7 @@ class AgentRuntimeAdapter:
             pending_action = rule_res.pending_action
             return False, f"HITL Required: {rule_res.outcome}", None, pending_action
 
-        else:  # "blocked", "shadow_blocked"
+        else:  # "blocked"
             return (
                 False,
                 f"Action '{envelope.tool_name}' blocked by GuardWAF policy: {rule_res.outcome}",

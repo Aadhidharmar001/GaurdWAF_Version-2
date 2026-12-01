@@ -6,8 +6,9 @@ Provides durable, file-backed state persistence for local development and single
 import json
 import sqlite3
 import threading
+import time
 from datetime import datetime, timedelta, timezone
-from typing import List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from guardwaf.core.models import ActionState, PendingAction
 from guardwaf.state.base import StateStore
@@ -20,8 +21,9 @@ class SQLiteStateStore(StateStore):
         self._init_db()
 
     def _get_connection(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(self.db_path, timeout=10.0)
+        conn = sqlite3.connect(self.db_path, timeout=30.0, check_same_thread=False)
         conn.row_factory = sqlite3.Row
+        conn.execute("PRAGMA busy_timeout=30000")
         return conn
 
     def _init_db(self) -> None:
@@ -29,20 +31,61 @@ class SQLiteStateStore(StateStore):
             conn = self._get_connection()
             try:
                 cursor = conn.cursor()
+                if self.db_path != ":memory:":
+                    cursor.execute("PRAGMA journal_mode=WAL")
                 cursor.execute("""
                     CREATE TABLE IF NOT EXISTS tool_calls (
                         id INTEGER PRIMARY KEY AUTOINCREMENT,
                         session_id TEXT NOT NULL,
                         tool_name TEXT NOT NULL,
                         timestamp TEXT NOT NULL,
-                        status TEXT NOT NULL
+                        status TEXT NOT NULL,
+                        record_id TEXT
                     )
                 """)
+                tc_cols = {row[1] for row in cursor.execute("PRAGMA table_info(tool_calls)").fetchall()}
+                if "record_id" not in tc_cols:
+                    cursor.execute("ALTER TABLE tool_calls ADD COLUMN record_id TEXT")
                 cursor.execute("""
                     CREATE TABLE IF NOT EXISTS sequence_state (
                         session_id TEXT NOT NULL,
                         tool_name TEXT NOT NULL,
+                        executed_at TEXT,
                         PRIMARY KEY (session_id, tool_name)
+                    )
+                """)
+                # Migrate legacy sequence_state missing executed_at
+                cols = {row[1] for row in cursor.execute("PRAGMA table_info(sequence_state)").fetchall()}
+                if "executed_at" not in cols:
+                    cursor.execute("ALTER TABLE sequence_state ADD COLUMN executed_at TEXT")
+
+                cursor.execute("""
+                    CREATE TABLE IF NOT EXISTS budget_usage (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        scope_key TEXT NOT NULL,
+                        tool_name TEXT NOT NULL,
+                        param_name TEXT NOT NULL,
+                        amount REAL NOT NULL,
+                        timestamp TEXT NOT NULL,
+                        record_id TEXT
+                    )
+                """)
+                bu_cols = {row[1] for row in cursor.execute("PRAGMA table_info(budget_usage)").fetchall()}
+                if "record_id" not in bu_cols:
+                    cursor.execute("ALTER TABLE budget_usage ADD COLUMN record_id TEXT")
+                cursor.execute("""
+                    CREATE TABLE IF NOT EXISTS circuit_breaker_events (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        scope_key TEXT NOT NULL,
+                        tool_name TEXT NOT NULL,
+                        timestamp REAL NOT NULL
+                    )
+                """)
+                cursor.execute("""
+                    CREATE TABLE IF NOT EXISTS circuit_breaker_state (
+                        scope_key TEXT PRIMARY KEY,
+                        consecutive_blocks INTEGER NOT NULL DEFAULT 0,
+                        tripped_until REAL
                     )
                 """)
                 cursor.execute("""
@@ -103,16 +146,28 @@ class SQLiteStateStore(StateStore):
             finally:
                 conn.close()
 
-    def has_executed_predecessor(self, session_id: str, predecessor_tool: str) -> bool:
+    def has_executed_predecessor(
+        self,
+        session_id: str,
+        predecessor_tool: str,
+        max_age_seconds: Optional[int] = None,
+    ) -> bool:
         with self._lock:
             conn = self._get_connection()
             try:
                 cursor = conn.cursor()
                 cursor.execute(
-                    "SELECT 1 FROM sequence_state WHERE session_id = ? AND tool_name = ?",
+                    "SELECT executed_at FROM sequence_state WHERE session_id = ? AND tool_name = ?",
                     (session_id, predecessor_tool),
                 )
-                return cursor.fetchone() is not None
+                row = cursor.fetchone()
+                if not row:
+                    return False
+                if max_age_seconds is not None and row["executed_at"]:
+                    executed_at = datetime.fromisoformat(row["executed_at"])
+                    if (datetime.now(timezone.utc) - executed_at).total_seconds() > max_age_seconds:
+                        return False
+                return True
             finally:
                 conn.close()
 
@@ -120,9 +175,10 @@ class SQLiteStateStore(StateStore):
         with self._lock:
             conn = self._get_connection()
             try:
+                now_str = datetime.now(timezone.utc).isoformat()
                 conn.execute(
-                    "INSERT OR IGNORE INTO sequence_state (session_id, tool_name) VALUES (?, ?)",
-                    (session_id, tool_name),
+                    "INSERT OR REPLACE INTO sequence_state (session_id, tool_name, executed_at) VALUES (?, ?, ?)",
+                    (session_id, tool_name, now_str),
                 )
                 conn.commit()
             finally:
@@ -134,6 +190,242 @@ class SQLiteStateStore(StateStore):
             try:
                 conn.execute("DELETE FROM tool_calls WHERE session_id = ?", (session_id,))
                 conn.execute("DELETE FROM sequence_state WHERE session_id = ?", (session_id,))
+                conn.execute("DELETE FROM budget_usage WHERE scope_key = ?", (session_id,))
+                conn.execute("DELETE FROM circuit_breaker_events WHERE scope_key = ?", (session_id,))
+                conn.execute("DELETE FROM circuit_breaker_state WHERE scope_key = ?", (session_id,))
+                conn.commit()
+            finally:
+                conn.close()
+
+    # --- Cumulative Budget SQLite Methods ---
+
+    def record_budget_usage(self, scope_key: str, tool_name: str, param_name: str, amount: float) -> None:
+        with self._lock:
+            conn = self._get_connection()
+            try:
+                now_str = datetime.now(timezone.utc).isoformat()
+                conn.execute(
+                    "INSERT INTO budget_usage (scope_key, tool_name, param_name, amount, timestamp) VALUES (?, ?, ?, ?, ?)",
+                    (scope_key, tool_name, param_name, float(amount), now_str),
+                )
+                conn.commit()
+            finally:
+                conn.close()
+
+    def get_budget_usage(self, scope_key: str, tool_name: str, param_name: str, window_seconds: int) -> float:
+        with self._lock:
+            conn = self._get_connection()
+            try:
+                cutoff = (datetime.now(timezone.utc) - timedelta(seconds=window_seconds)).isoformat()
+                cursor = conn.cursor()
+                cursor.execute(
+                    "SELECT COALESCE(SUM(amount), 0.0) FROM budget_usage WHERE scope_key = ? AND tool_name = ? AND param_name = ? AND timestamp >= ?",
+                    (scope_key, tool_name, param_name, cutoff),
+                )
+                row = cursor.fetchone()
+                return float(row[0]) if row and row[0] is not None else 0.0
+            finally:
+                conn.close()
+
+    def try_consume_rate_limits(
+        self,
+        scope_key: str,
+        tool_name: str,
+        limits: List[Tuple[int, int]],
+        status: str = "allowed",
+        record_id: Optional[str] = None,
+    ) -> Tuple[bool, int, Optional[Tuple[int, int]]]:
+        with self._lock:
+            conn = self._get_connection()
+            try:
+                conn.execute("BEGIN IMMEDIATE")
+                now_dt = datetime.now(timezone.utc)
+                now_str = now_dt.isoformat()
+                cursor = conn.cursor()
+                max_cnt = 0
+                for max_calls, window_seconds in limits:
+                    cutoff = (now_dt - timedelta(seconds=window_seconds)).isoformat()
+                    cursor.execute(
+                        "SELECT COUNT(*) FROM tool_calls WHERE session_id = ? AND tool_name = ? AND timestamp >= ?",
+                        (scope_key, tool_name, cutoff),
+                    )
+                    row = cursor.fetchone()
+                    cnt = int(row[0]) if row else 0
+                    if cnt >= max_calls:
+                        conn.rollback()
+                        return False, cnt, (max_calls, window_seconds)
+                    if cnt > max_cnt:
+                        max_cnt = cnt
+                if status in ("allowed", "shadow_blocked"):
+                    cursor.execute(
+                        "INSERT INTO tool_calls (session_id, tool_name, timestamp, status, record_id) VALUES (?, ?, ?, ?, ?)",
+                        (scope_key, tool_name, now_str, status, record_id),
+                    )
+                    max_cnt += 1
+                conn.commit()
+                return True, max_cnt, None
+            except Exception:
+                conn.rollback()
+                raise
+            finally:
+                conn.close()
+
+    def refund_rate_limit_record(self, scope_key: str, tool_name: str, record_id: str) -> None:
+        if not record_id:
+            return
+        with self._lock:
+            conn = self._get_connection()
+            try:
+                conn.execute("BEGIN IMMEDIATE")
+                conn.execute("DELETE FROM tool_calls WHERE record_id = ?", (record_id,))
+                conn.commit()
+            finally:
+                conn.close()
+
+    def try_consume_budgets(
+        self,
+        scope_key: str,
+        tool_name: str,
+        param_name: str,
+        amount: float,
+        limits: List[Tuple[float, int]],
+        record_id: Optional[str] = None,
+    ) -> Tuple[bool, float, Optional[Tuple[float, int]]]:
+        with self._lock:
+            conn = self._get_connection()
+            try:
+                conn.execute("BEGIN IMMEDIATE")
+                now_dt = datetime.now(timezone.utc)
+                now_str = now_dt.isoformat()
+                amt = float(amount)
+                cursor = conn.cursor()
+                max_used = 0.0
+                for max_total, window_seconds in limits:
+                    cutoff = (now_dt - timedelta(seconds=window_seconds)).isoformat()
+                    cursor.execute(
+                        "SELECT COALESCE(SUM(amount), 0.0) FROM budget_usage WHERE scope_key = ? AND tool_name = ? AND param_name = ? AND timestamp >= ?",
+                        (scope_key, tool_name, param_name, cutoff),
+                    )
+                    row = cursor.fetchone()
+                    used = float(row[0]) if row and row[0] is not None else 0.0
+                    if used + amt > float(max_total) + 1e-9:
+                        conn.rollback()
+                        return False, used, (float(max_total), window_seconds)
+                    if used > max_used:
+                        max_used = used
+                cursor.execute(
+                    "INSERT INTO budget_usage (scope_key, tool_name, param_name, amount, timestamp, record_id) VALUES (?, ?, ?, ?, ?, ?)",
+                    (scope_key, tool_name, param_name, amt, now_str, record_id),
+                )
+                conn.commit()
+                return True, max_used + amt, None
+            except Exception:
+                conn.rollback()
+                raise
+            finally:
+                conn.close()
+
+    def refund_budget_record(
+        self, scope_key: str, tool_name: str, param_name: str, amount: float, record_id: str
+    ) -> None:
+        if not record_id:
+            return
+        with self._lock:
+            conn = self._get_connection()
+            try:
+                conn.execute("BEGIN IMMEDIATE")
+                conn.execute("DELETE FROM budget_usage WHERE record_id = ?", (record_id,))
+                conn.commit()
+            finally:
+                conn.close()
+
+    # --- Circuit Breaker SQLite Methods ---
+
+    def record_block_event(self, scope_key: str, tool_name: str, reason: str) -> None:
+        with self._lock:
+            conn = self._get_connection()
+            try:
+                now_ts = time.time()
+                conn.execute(
+                    "INSERT INTO circuit_breaker_events (scope_key, tool_name, timestamp) VALUES (?, ?, ?)",
+                    (scope_key, tool_name, now_ts),
+                )
+                conn.execute(
+                    """
+                    INSERT INTO circuit_breaker_state (scope_key, consecutive_blocks, tripped_until)
+                    VALUES (?, 1, NULL)
+                    ON CONFLICT(scope_key) DO UPDATE SET consecutive_blocks = consecutive_blocks + 1
+                    """,
+                    (scope_key,),
+                )
+                conn.commit()
+            finally:
+                conn.close()
+
+    def record_allow_event(self, scope_key: str) -> None:
+        with self._lock:
+            conn = self._get_connection()
+            try:
+                conn.execute(
+                    """
+                    INSERT INTO circuit_breaker_state (scope_key, consecutive_blocks, tripped_until)
+                    VALUES (?, 0, NULL)
+                    ON CONFLICT(scope_key) DO UPDATE SET consecutive_blocks = 0
+                    """,
+                    (scope_key,),
+                )
+                conn.commit()
+            finally:
+                conn.close()
+
+    def get_circuit_breaker_stats(self, scope_key: str, window_seconds: int) -> Dict[str, Any]:
+        with self._lock:
+            conn = self._get_connection()
+            try:
+                now_ts = time.time()
+                cutoff = now_ts - window_seconds
+                cursor = conn.cursor()
+                cursor.execute(
+                    "SELECT COUNT(*) FROM circuit_breaker_events WHERE scope_key = ? AND timestamp >= ?",
+                    (scope_key, cutoff),
+                )
+                window_blocks = int(cursor.fetchone()[0])
+
+                cursor.execute(
+                    "SELECT consecutive_blocks, tripped_until FROM circuit_breaker_state WHERE scope_key = ?",
+                    (scope_key,),
+                )
+                row = cursor.fetchone()
+                consecutive = int(row["consecutive_blocks"]) if row else 0
+                tripped_until = row["tripped_until"] if row else None
+                if tripped_until is not None and now_ts >= tripped_until:
+                    conn.execute(
+                        "UPDATE circuit_breaker_state SET tripped_until = NULL WHERE scope_key = ?",
+                        (scope_key,),
+                    )
+                    conn.commit()
+                    tripped_until = None
+                return {
+                    "consecutive_blocks": consecutive,
+                    "window_blocks": window_blocks,
+                    "tripped_until": tripped_until,
+                }
+            finally:
+                conn.close()
+
+    def trip_circuit_breaker(self, scope_key: str, cooldown_seconds: int) -> None:
+        with self._lock:
+            conn = self._get_connection()
+            try:
+                tripped_until = time.time() + cooldown_seconds
+                conn.execute(
+                    """
+                    INSERT INTO circuit_breaker_state (scope_key, consecutive_blocks, tripped_until)
+                    VALUES (?, 0, ?)
+                    ON CONFLICT(scope_key) DO UPDATE SET tripped_until = excluded.tripped_until
+                    """,
+                    (scope_key, tripped_until),
+                )
                 conn.commit()
             finally:
                 conn.close()

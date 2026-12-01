@@ -1,106 +1,80 @@
 # Contributing to GuardWAF
 
-Thank you for your interest in contributing to GuardWAF! We welcome contributions from developers, security researchers, and AI engineers.
+Thank you for your interest in contributing to GuardWAF! Contributions from developers, security researchers, and AI engineers are welcome.
 
-GuardWAF is enterprise-grade security middleware. All code contributions must adhere to strict quality, security, and architectural standards.
+GuardWAF is distributed under the **Apache License, Version 2.0**. Under Section 5 of the Apache License 2.0, any Contribution intentionally submitted by you for inclusion in this project shall be governed by the Apache License, Version 2.0 unless explicitly stated otherwise.
 
 ---
 
-## 🛠️ Development Setup
+## Development Setup
 
 ### Prerequisites
-- Python 3.9, 3.10, 3.11, 3.12, or 3.13
+- Python **3.10, 3.11, 3.12, or 3.13**
 - Git
 
-### 1. Clone the Repository
+### 1. Clone and Create an Isolated Virtual Environment
+
 ```bash
 git clone https://github.com/Aadhidharmar001/GaurdWAF_Version-2.git
 cd GaurdWAF_Version-2
-```
 
-### 2. Create and Activate an Isolated Virtual Environment
-```bash
-# macOS/Linux
-python3 -m venv .venv
-source .venv/bin/activate
-
-# Windows PowerShell
 python -m venv .venv
-.venv\Scripts\Activate.ps1
-```
+# Linux / macOS:
+source .venv/bin/activate
+# Windows PowerShell:
+# .venv\Scripts\Activate.ps1
 
-### 3. Install Dependencies in Editable Mode
-```bash
 pip install --upgrade pip
-pip install -e ".[all]"
+pip install -e ".[all,dev]"
 ```
 
 ---
 
-## 🧪 Running Tests & Quality Verification
+## Quality & Security Verification
 
-Before submitting any pull request, ensure the full test suite and linters pass cleanly:
+Before opening a Pull Request:
 
-### 1. Run Unit & Integration Tests
-```bash
-pytest
-```
-*All 142+ tests must pass without errors.*
-
-### 2. Run Code Linting & Style Checks
-```bash
-# Ruff linter
-ruff check .
-
-# Flake8 style verification
-flake8 . --max-line-length=140 --ignore=E501,W503,E203
-
-# Code formatting
-ruff format .
-```
-
-### 3. Run Pre-Commit Secret Scanner
-```bash
-python scripts/scan_secrets.py
-```
-*Zero hardcoded secrets or credentials allowed.*
-
----
-
-## 🛡️ Critical Security Invariants for Contributors
-
-Every pull request must preserve GuardWAF's core security invariants:
-
-1. **Zero Downstream Execution on Block**: If an action is blocked or requires approval, the downstream tool body must **never** be entered.
-2. **Fail-Closed Default**: In the event of an unhandled exception, syntax ambiguity, or timeout, GuardWAF must deny the action.
-3. **Hot-Path Independence**: The local evaluation engine (`GuardWAF.authorize()`) must never make synchronous network calls to external control planes or remote databases.
-4. **Parameter Integrity**: Parameter digest checking (SHA-256) cannot be bypassed or made optional for HITL approvals.
-5. **No Hardcoded Secrets**: Never commit API keys, private keys, database credentials, or test passwords.
-
----
-
-## 🌿 Contribution Workflow
-
-1. **Create a Feature Branch**:
+1. **Run the Full Test Suite:**
    ```bash
-   git checkout -b feature/your-feature-name
-   # or
-   git checkout -b fix/issue-description
+   python -m pytest
+   ```
+2. **Run Linters:**
+   ```bash
+   ruff check .
+   flake8 . --max-line-length=140 --ignore=E501,W503,E203
+   ```
+3. **Run Secret Scanner:**
+   ```bash
+   python scripts/scan_secrets.py
+   ```
+4. **Build & Verify Clean Non-Editable Installation (if packaging or imports changed):**
+   ```bash
+   python scripts/build_release.py
+   twine check dist/*
+   python scripts/verify_package_install.py
    ```
 
-2. **Make Focused, Atomic Commits**:
-   Follow conventional commits (e.g., `feat: ...`, `fix: ...`, `docs: ...`, `test: ...`).
+---
 
-3. **Validate Changes Locally**:
-   Run `pytest` and `python scripts/scan_secrets.py`.
+## Core Contributor Invariants
 
-4. **Submit a Pull Request**:
-   - Open a PR against `main`.
-   - Provide a clear description of the problem solved, implementation rationale, and test coverage added.
-   - Link any related issues.
+Every change to authorization or proxy code must preserve these invariants:
+
+1. **Zero Downstream Execution on Block**: If an action is `blocked` or `pending_hitl`, downstream tool functions or HTTP backends must **never** be called (`0` executions).
+2. **Fail-Closed Defaults**: Missing configuration, malformed schemas, invalid tokens, or state errors must deny execution cleanly.
+3. **Offline Hot-Path Independence**: Core SDK enforcement must remain 100% offline with zero mandatory cloud account, telemetry, or external control-plane dependencies.
+4. **Canonical Parameter Integrity**: SHA-256 parameter digest checks on HITL approvals must hash canonical raw parameters, not truncated/redacted display copies.
+5. **Zero Hardcoded Secrets or Private Infrastructure**: Never commit credentials, private keys, or internal company domains/IPs.
 
 ---
 
-## 🔒 Security Vulnerabilities
+## Pull Request Workflow
 
-If your contribution relates to a potential security vulnerability or bypass, **DO NOT** open a public pull request or issue. Follow our [Responsible Disclosure Policy](SECURITY.md) via GitHub Private Security Advisories.
+1. Fork or branch from `main` (`git checkout -b fix/short-description` or `feat/short-description`).
+2. Keep changes focused and add regression tests (never mock GuardWAF authorization logic in tests).
+3. Run all checks above and confirm your code works cleanly when installed as a wheel outside the repository.
+4. Open a PR filling out [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md).
+
+## Reporting Security Vulnerabilities
+
+Do **not** open public issues or pull requests for vulnerabilities or policy bypasses. Follow [`SECURITY.md`](SECURITY.md).

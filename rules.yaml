@@ -78,3 +78,45 @@ rules:
       greater_than: 100
       action: require_hitl
       shadow_mode: false
+
+  # Built-in Product Threat Shields (SQLi, Command Injection, Path Traversal, SSRF, DLP, Prompt Injection)
+  shields:
+    - name: sqli
+      enabled: true
+      action: block
+      options:
+        block_unbounded_mutations: true
+    - name: command_injection
+      enabled: true
+      action: block
+    - name: path_traversal
+      enabled: true
+      action: block
+    - name: ssrf
+      enabled: true
+      action: block
+      options:
+        block_private_ips: true
+    - name: dlp
+      enabled: true
+      action: block
+      options:
+        detect_secrets: true
+        detect_pii: true
+    - name: prompt_injection
+      enabled: true
+      action: block
+
+  # Explicitly Permitted Tools (Pass-through when within general policy)
+  allowed_tools:
+    - lookup_customer
+    - verify_recipient
+    - search_kb
+    - fetch_url
+    - read_file
+    - run_command
+    - benchmark_tool
+    - test_tool
+
+default_deny: true
+default_action: block

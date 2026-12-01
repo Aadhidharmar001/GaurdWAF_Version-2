@@ -1,15 +1,11 @@
 # GuardWAF Security Model & Trust Boundaries
 
-## Threat Model & Security Guarantees
+For the complete threat analysis, guarantees, non-goals, and active Public Beta security limitations, see **[GuardWAF Threat Model & Guarantees](../threat_model.md)**.
 
-### 1. GuardWAF Guarantees
-- **Pre-Execution Interception**: Blocked actions never execute downstream Python function bodies or tool APIs.
-- **Token Replay Protection**: HITL approval tokens are single-use (`EXECUTED` state transition) and cryptographically bound to canonical parameter digests (`SHA-256`).
-- **Parameter Integrity**: Parameter digest verification prevents parameter tampering between approval and execution.
-- **Server-Side Tenant Isolation**: Multi-tenant organizations and RBAC permissions are enforced server-side.
-- **Local Revocation Enforcement**: Revoked agents and locked-down tenants are blocked locally in $O(1)$ constant time.
+## Core Trust Boundaries Summary
 
-### 2. GuardWAF Non-Guarantees (Out of Scope)
-- **Same-Process Code Tampering**: Cannot prevent malicious Python code executing in the same process from monkey-patching Python runtime memory.
-- **Downstream Side-Effect Idempotency**: Cannot guarantee downstream idempotency without downstream API idempotency keys.
-- **Host Compromise**: Does not secure compromised underlying OS infrastructure.
+| Boundary | Local SDK (`guardwaf`) | Self-Hosted Gateway (`guardwaf-gateway`) |
+| :--- | :--- | :--- |
+| **Execution Boundary** | In-process Python call interception (`@waf.protect`, adapters). Protects downstream targets from untrusted agent arguments, **not** against rogue Python code running in the same memory space. | Separate OS/network process boundary (`POST /proxy/tool`). Protects downstream HTTP microservices even if the agent runtime is untrusted. |
+| **Downstream Authenticity** | `ActionGrant` HMAC-SHA256 objects within process (`GrantSigner`). | Short-lived HMAC-SHA256 HTTP headers (`X-GuardWAF-Auth-Token`, `X-GuardWAF-Param-Hash`) verified via `verify_downstream_authorization()`. |
+| **Secret Material** | Ephemeral per-process CSPRNG key in dev if omitted; **requires** explicit `GUARDWAF_SECRET_KEY` when `environment="production"`. | **Requires** explicit `GUARDWAF_ADMIN_KEY`, `GUARDWAF_DOWNSTREAM_SECRET`, and non-SQLite `DATABASE_URL` when `ENVIRONMENT="production"`. |

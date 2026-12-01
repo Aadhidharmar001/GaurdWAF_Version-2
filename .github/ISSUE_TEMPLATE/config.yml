@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security Vulnerability Disclosure (Private)
+    url: https://github.com/Aadhidharmar001/GaurdWAF_Version-2/security/advisories/new
+    about: Do NOT open public issues for security vulnerabilities or policy bypasses. Report privately via GitHub Security Advisories.
+  - name: Questions & Developer Discussions
+    url: https://github.com/Aadhidharmar001/GaurdWAF_Version-2/discussions
+    about: Ask usage questions or discuss architecture and roadmap ideas.

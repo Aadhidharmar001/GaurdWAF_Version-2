@@ -47,11 +47,21 @@ class CrewAIAdapter(BaseFrameworkAdapter):
             allowed, reason, grant, pending = self.evaluate_envelope(
                 tool_name=t_name,
                 parameters=params,
-                tenant_id=kwargs.get("tenant_id", "default"),
-                agent_id=kwargs.get("agent_id", "crewai_agent"),
+                tenant_id=kwargs.get("tenant_id") or "default",
+                agent_id=kwargs.get("agent_id") or "crewai_agent",
+                session_id=kwargs.get("session_id") or "sess_default",
             )
 
             if not allowed:
+                if pending:
+                    from guardwaf.exceptions import GuardWAFHITLRequiredError
+
+                    raise GuardWAFHITLRequiredError(
+                        message=reason or f"Action '{t_name}' requires Human-in-the-Loop approval.",
+                        pending_action_id=pending.pending_action_id,
+                        tool_name=t_name,
+                        hitl_id=pending.pending_action_id,
+                    )
                 raise GuardWAFSecurityError(
                     reason or f"CrewAI tool '{t_name}' blocked by GuardWAF policy.",
                     tool_name=t_name,

@@ -59,6 +59,7 @@ def main():
     print("==========================================================================================")
 
     rules = PolicyRules(
+        allowed_tools=["lookup_customer", "view_orders", "update_address"],
         bulk_thresholds=[BulkThresholdRule(tool="issue_refund", param_name="amount", max_value=500.0)],
         hitl_rules=[HITLRule(tool="issue_refund", condition_param="amount", greater_than=100.0)],
         parameter_blocklist=[

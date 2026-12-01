@@ -26,25 +26,97 @@ jobs:
           flake8 . --max-line-length=140 --ignore=E501,W503,E203
 
   stage2_test_suite:
-    name: "Stage 2 — Automated Test Suite"
+    name: "Stage 2 — Automated Test Suite (${{ matrix.os }} / Python ${{ matrix.python-version }})"
     needs: stage1_quality
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ['3.10', '3.11', '3.12', '3.13']
     steps:
       - uses: actions/checkout@v4
-      - name: Set up Python
+      - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: ${{ matrix.python-version }}
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[all]" pytest pytest-asyncio httpx
-      - name: Execute Pytest Suite
+          pip install -e ".[all]" pytest pytest-asyncio httpx build twine sqlalchemy psycopg[binary]
+      - name: Execute Full & Security Pytest Suite
         env:
           PYTHONPATH: "."
           GUARDWAF_SECRET_KEY: "ci_pipeline_secret_key_test_only_min_32_bytes_long"
         run: |
           pytest --tb=short
+      - name: Build & Validate Distribution Artifacts
+        run: |
+          python scripts/build_release.py
+          twine check dist/*
+      - name: Verify Non-Editable Wheel Installs Outside Repo
+        shell: bash
+        run: |
+          python scripts/verify_package_install.py
+          python -m venv /tmp/gw-clean-consumer
+          /tmp/gw-clean-consumer/bin/python -m pip install --upgrade pip 2>/dev/null || /tmp/gw-clean-consumer/Scripts/python -m pip install --upgrade pip
+          PY=$(ls /tmp/gw-clean-consumer/bin/python /tmp/gw-clean-consumer/Scripts/python.exe 2>/dev/null | head -n1)
+          $PY -m pip install dist/guardwaf-*.whl
+          $PY -m pip install --find-links dist "dist/guardwaf_gateway-*.whl[postgres]"
+          (cd /tmp && $PY -c "import guardwaf, guardwaf_gateway; w=guardwaf.GuardWAF.from_preset('standard'); assert w.inspect('q', {'sql':'DROP TABLE u;'}).status=='blocked'; print('CLEAN_WHEEL_OK')")
+
+  stage2b_live_redis_postgres:
+    name: "Stage 2B — Live Redis & PostgreSQL Integration Checks"
+    needs: stage1_quality
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: guardwaf
+          POSTGRES_PASSWORD: guardwaf_ci_password
+          POSTGRES_DB: guardwaf_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build Wheels & Install Into Isolated Environment
+        run: |
+          python -m pip install --upgrade pip
+          pip install build twine
+          python scripts/build_release.py
+          python -m venv /tmp/gw-live-ci
+          /tmp/gw-live-ci/bin/python -m pip install --upgrade pip
+          /tmp/gw-live-ci/bin/python -m pip install "$(ls dist/guardwaf-*.whl)[redis]"
+          /tmp/gw-live-ci/bin/python -m pip install --find-links dist "$(ls dist/guardwaf_gateway-*.whl)[postgres]"
+      - name: Test Live Redis Atomic Lua Quotas & PostgreSQL Multi-Worker Gateway Concurrency
+        env:
+          ENVIRONMENT: "production"
+          DATABASE_URL: "postgresql://guardwaf:guardwaf_ci_password@127.0.0.1:5432/guardwaf_test"
+          GUARDWAF_ADMIN_KEY: "ci_prod_admin_key_min_32_bytes_long_123456"
+          GUARDWAF_GATEWAY_KEY: "ci_prod_gateway_key_min_32_bytes_long_12345"
+          GUARDWAF_DOWNSTREAM_SECRET: "ci_prod_downstream_secret_32_bytes_long_123"
+          GUARDWAF_SECRET_KEY: "ci_prod_sdk_secret_key_min_32_bytes_long_1234"
+          REDIS_URL: "redis://127.0.0.1:6379/0"
+        run: |
+          /tmp/gw-live-ci/bin/python scripts/ci_live_redis_postgres_tests.py
 
   stage3_supply_chain:
     name: "Stage 3 — Dependency Scan & SBOM Generation"

@@ -1,0 +1,123 @@
+metadata:
+  policy_name: unified_agent_security_policy
+  version: 2.0.0
+  description: Enterprise Agent WAF & Action Guardrail Policy
+
+shadow_mode: false
+
+rules:
+  # Rate Limit Rules
+  rate_limits:
+    - tool: send_email
+      max_calls_per_minute: 3
+      action: block
+      shadow_mode: false
+    - tool: process_refund
+      max_calls_per_minute: 3
+      action: block
+      shadow_mode: false
+
+  # Sequence Enforcement Rules
+  sequences:
+    - tool: send_email
+      required_predecessor: verify_recipient
+      action: block
+      shadow_mode: false
+    - tool: process_refund
+      required_predecessor: lookup_customer
+      action: block
+      shadow_mode: false
+
+  # Bulk Operations Threshold Rules
+  bulk_thresholds:
+    - tool: delete_records
+      param_name: record_count
+      max_value: 100
+      action: block
+      shadow_mode: false
+    - tool: process_refund
+      param_name: amount
+      max_value: 1000
+      action: block
+      shadow_mode: false
+
+  # Data Scope Rules
+  data_scope:
+    - tool: delete_records
+      param_name: customer_id
+      check_session_customer_id: true
+      action: block
+      shadow_mode: false
+    - tool: process_refund
+      param_name: customer_id
+      check_session_customer_id: true
+      action: block
+      shadow_mode: false
+    - tool: send_email
+      param_name: recipient
+      pattern: "^[a-zA-Z0-9._%+-]+@(?!example\\.com)[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"
+      action: require_hitl
+      shadow_mode: false
+
+  # Parameter Blocklist Rules
+  parameter_blocklist:
+    - tool: execute_query
+      param_name: query
+      blocklist:
+        - "drop table"
+        - "truncate"
+        - "shutdown"
+        - "grant all"
+      action: block
+      shadow_mode: false
+
+  # HITL Rules
+  hitl_rules:
+    - tool: process_refund
+      condition_param: amount
+      greater_than: 100
+      action: require_hitl
+      shadow_mode: false
+
+  # Built-in Threat Shields (SQLi, Command Injection, Path Traversal, SSRF, DLP, Prompt Injection)
+  shields:
+    - name: sqli
+      enabled: true
+      action: block
+      options:
+        block_unbounded_mutations: true
+    - name: command_injection
+      enabled: true
+      action: block
+    - name: path_traversal
+      enabled: true
+      action: block
+    - name: ssrf
+      enabled: true
+      action: block
+      options:
+        block_private_ips: true
+    - name: dlp
+      enabled: true
+      action: block
+    - name: prompt_injection
+      enabled: true
+      action: block
+
+  circuit_breaker:
+    enabled: true
+    max_consecutive_blocks: 5
+    max_blocks_in_window: 10
+    window_seconds: 60
+    cooldown_seconds: 300
+
+  # Explicitly Permitted Tools (Pass-through when within general policy)
+  allowed_tools:
+    - lookup_customer
+    - verify_recipient
+    - search_kb
+    - benchmark_tool
+    - test_tool
+
+default_deny: true
+default_action: block

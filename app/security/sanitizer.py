@@ -13,7 +13,32 @@ SENSITIVE_KEYS = {
     "refresh_token",
 }
 
+SENSITIVE_SUBSTRINGS = (
+    "password",
+    "secret",
+    "token",
+    "api_key",
+    "apikey",
+    "private_key",
+    "privkey",
+    "authorization",
+    "cookie",
+    "auth",
+    "credential",
+    "ssn",
+    "credit_card",
+    "cvv",
+    "cert",
+    "signature",
+    "signing_key",
+)
+
 MAX_STRING_LENGTH = 256
+
+
+def is_sensitive_key(key: str) -> bool:
+    normalized = key.lower().replace("-", "_").replace(" ", "_")
+    return any(sub in normalized for sub in SENSITIVE_SUBSTRINGS)
 
 
 def sanitize_parameters(parameters: Dict[str, Any]) -> Dict[str, Any]:
@@ -21,8 +46,7 @@ def sanitize_parameters(parameters: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _sanitize_value(key: str, value: Any) -> Any:
-    normalized_key = key.lower()
-    if normalized_key in SENSITIVE_KEYS:
+    if is_sensitive_key(key):
         return "[REDACTED]"
 
     if isinstance(value, dict):

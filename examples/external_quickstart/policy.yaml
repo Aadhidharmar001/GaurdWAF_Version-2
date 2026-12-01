@@ -1,0 +1,35 @@
+metadata:
+  policy_name: quickstart_enterprise_policy
+  version: 1.0.0
+  description: Minimal developer quickstart policy for GuardWAF
+
+rules:
+  # 1. Parameter Blocklist on query tool
+  parameter_blocklist:
+    - tool: query_customer_info
+      param_name: customer_id
+      blocklist: ["DROP", "SELECT", "UNION", "--"]
+      action: block
+
+  # 2. Bulk Operation Threshold
+  bulk_thresholds:
+    - tool: export_customer_records
+      param_name: record_limit
+      max_value: 100
+      action: block
+
+  # 3. Human-in-the-Loop Rule on financial operation
+  hitl_rules:
+    - tool: issue_account_credit
+      condition_param: amount
+      greater_than: 100.0
+      action: require_hitl
+
+  # 4. Explicit Tool Allowlist (Deny-by-default for unlisted tools)
+  allowed_tools:
+    - query_customer_info
+    - export_customer_records
+    - issue_account_credit
+
+default_deny: true
+default_action: block

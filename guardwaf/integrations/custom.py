@@ -33,6 +33,15 @@ class CustomAgentAdapter(BaseFrameworkAdapter):
             )
 
             if not allowed:
+                if pending:
+                    from guardwaf.exceptions import GuardWAFHITLRequiredError
+
+                    raise GuardWAFHITLRequiredError(
+                        message=reason or f"Action '{t_name}' requires Human-in-the-Loop approval.",
+                        pending_action_id=pending.pending_action_id,
+                        tool_name=t_name,
+                        hitl_id=pending.pending_action_id,
+                    )
                 raise GuardWAFSecurityError(
                     reason or f"Custom tool '{t_name}' blocked by GuardWAF policy.",
                     tool_name=t_name,

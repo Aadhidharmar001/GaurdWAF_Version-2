@@ -1,49 +1,47 @@
-name: "💡 Feature Request"
-description: "Suggest a new rule type, framework adapter, or developer experience enhancement"
+name: "Feature Request"
+description: "Suggest a new rule type, framework adapter, or developer experience improvement"
 title: "[FEATURE]: "
-labels: ["enhancement", "dx"]
+labels: ["enhancement", "triage"]
 body:
   - type: markdown
     attributes:
       value: |
-        ### 💡 GuardWAF Feature Request
-        Have an idea for a new policy rule type, agent framework integration, or DX improvement? We would love to hear it!
+        ### GuardWAF Feature Request
+        Have an idea for a new policy control, framework adapter, or developer experience improvement? Share it below.
   - type: textarea
     id: summary
     attributes:
       label: "Feature Summary"
-      description: "A concise summary of the proposed feature or improvement."
-      placeholder: "Add support for AutoGen agent tool interception..."
+      description: "Concise description of the proposed capability."
     validations:
       required: true
   - type: textarea
     id: problem
     attributes:
-      label: "Problem or Use Case"
-      description: "What problem does this feature solve? Why is it needed?"
-      placeholder: "Currently, integrating GuardWAF with AutoGen requires custom wrapper loops..."
+      label: "Problem / Use Case"
+      description: "What real-world problem does this solve?"
     validations:
       required: true
   - type: textarea
     id: proposed_api
     attributes:
-      label: "Proposed API / Policy Syntax"
-      description: "How should the feature look in code or YAML policy?"
+      label: "Proposed API or guardwaf.yaml Syntax"
       render: python
       placeholder: |
-        # Proposed code snippet or YAML syntax
+        # Example code or YAML snippet
     validations:
       required: false
   - type: dropdown
     id: category
     attributes:
-      label: "Feature Category"
+      label: "Category"
       options:
-        - "Framework Adapter (e.g., AutoGen, LlamaIndex)"
-        - "Policy Rule Type (e.g., semantic similarity, entropy)"
-        - "HITL / Workflow Enhancements"
-        - "Observability & Metrics"
-        - "Developer Experience / CLI"
+        - "Core SDK / Policy Rule"
+        - "Threat Shields"
+        - "Framework Adapter (LangChain, LangGraph, CrewAI, MCP, OpenAI, AutoGen, etc.)"
+        - "Standalone Gateway (guardwaf-gateway)"
+        - "HITL Workflow & Audit"
+        - "CLI & Developer Experience"
         - "Documentation"
         - "Other"
     validations:

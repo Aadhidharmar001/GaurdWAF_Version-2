@@ -3,413 +3,634 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GuardWAF — Production Enterprise AI Guardrail & Governance Gateway</title>
+  <title>GuardWAF — Enterprise AI Agent Action Firewall</title>
 
-  <!-- Typography & Fonts -->
+  <!-- Typography -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
 
-  <!-- Main Stylesheet -->
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
+  <div class="ambient-bg" aria-hidden="true"></div>
 
-  <!-- Top Navigation Header -->
-  <header class="app-header">
-    <div class="brand-section">
-      <div class="brand-logo-icon">G</div>
-      <div class="brand-titles">
-        <h1>GuardWAF <span class="brand-badge">v2.0 Enterprise</span></h1>
-        <p>Autonomous AI Agent WAF & Action Guardrail Gateway</p>
+  <div class="app-shell">
+    <!-- Left Navigation Rail -->
+    <aside class="sidebar-rail" id="sidebar-rail">
+      <div class="sidebar-brand">
+        <div class="brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="gwShieldGrad" x1="4" y1="3" x2="28" y2="29" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#818CF8"/>
+                <stop offset="0.55" stop-color="#6366F1"/>
+                <stop offset="1" stop-color="#06B6D4"/>
+              </linearGradient>
+            </defs>
+            <path d="M16 2.5L27 6.8V14.9C27 21.85 22.3 27.6 16 29.5C9.7 27.6 5 21.85 5 14.9V6.8L16 2.5Z" fill="url(#gwShieldGrad)" fill-opacity="0.18" stroke="url(#gwShieldGrad)" stroke-width="2"/>
+            <path d="M12.2 15.8L14.9 18.5L20.3 12.7" stroke="#E0E7FF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="brand-meta">
+          <div class="brand-name">GuardWAF <span class="version-pill">v2.0</span></div>
+          <div class="brand-tagline">Agent Action Firewall</div>
+        </div>
       </div>
-    </div>
 
-    <div class="header-controls">
-      <div class="status-indicator">
-        <div class="status-dot-live"></div>
-        <span id="live-status-text">SYSTEM ONLINE</span>
+      <div class="nav-section-label">SECURITY OPERATIONS</div>
+      <nav class="sidebar-nav" aria-label="Primary Navigation">
+        <button class="nav-item active" data-tab="workspace-overview">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+          <span>Command Center</span>
+        </button>
+
+        <button class="nav-item" data-tab="workspace-live">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          <span>Live Interceptor</span>
+          <span class="nav-count-muted" id="nav-logs-count">0</span>
+        </button>
+
+        <button class="nav-item" data-tab="workspace-hitl">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+          <span>HITL Approvals</span>
+          <span id="hitl-badge-count" class="nav-badge-alert" style="display:none;">0</span>
+        </button>
+
+        <button class="nav-item" data-tab="workspace-agent">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
+          <span>Agent Sessions</span>
+        </button>
+
+        <div class="nav-section-label" style="margin-top: 1rem;">GOVERNANCE & TESTING</div>
+
+        <button class="nav-item" data-tab="workspace-rulebuilder">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+          <span>Policy Studio</span>
+        </button>
+
+        <button class="nav-item" data-tab="workspace-redteam">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+          <span>Red-Team Lab</span>
+        </button>
+
+        <button class="nav-item" data-tab="workspace-compliance">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15l2 2 4-4"/></svg>
+          <span>SOC 2 & OWASP</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="gateway-health-card">
+          <div class="health-row">
+            <span class="health-label">Enforcement</span>
+            <span class="health-value text-emerald">Fail-Closed</span>
+          </div>
+          <div class="health-row">
+            <span class="health-label">Active Policy</span>
+            <span class="health-value font-mono" id="sidebar-policy-file">rules.yaml</span>
+          </div>
+          <div class="health-row">
+            <span class="health-label">Storage</span>
+            <span class="health-value font-mono" id="sidebar-db-engine">sqlite</span>
+          </div>
+          <a href="/docs" target="_blank" class="sidebar-docs-link">
+            <span>OpenAPI / Swagger</span>
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          </a>
+        </div>
       </div>
-      <div class="status-indicator">
-        <span>⚡ Latency: <strong>1.2ms</strong></span>
-      </div>
-      <button class="btn-utility" id="audio-toggle-btn" onclick="window.GuardWAF.toggleAudio()">🔊 Sound: ON</button>
-      <button class="btn-utility" id="theme-toggle-btn" onclick="window.GuardWAF.toggleTheme()">🌙 Dark Mode</button>
-      <button class="btn-utility btn-cmd-palette" onclick="window.GuardWAF.openCmdPalette()">⌘K Actions</button>
-    </div>
-  </header>
+    </aside>
 
-  <!-- Workspace Navigation Bar -->
-  <nav class="workspace-nav">
-    <button class="nav-tab-btn active" data-tab="workspace-overview">🛡️ Overview & Posture</button>
-    <button class="nav-tab-btn" data-tab="workspace-live">⚡ Live Interceptor</button>
-    <button class="nav-tab-btn" data-tab="workspace-hitl">⚖️ HITL Workspace <span id="hitl-badge-count" class="nav-badge-count" style="display:none;">0</span></button>
-    <button class="nav-tab-btn" data-tab="workspace-rulebuilder">🛠️ Visual Rule Builder</button>
-    <button class="nav-tab-btn" data-tab="workspace-agent">🕵️ Agent Inspector</button>
-    <button class="nav-tab-btn" data-tab="workspace-redteam">🚀 Red-Teaming & SOC 2</button>
-  </nav>
-
-  <!-- Main Viewport Layout -->
-  <main class="app-viewport">
-
-    <!-- WORKSPACE 1: Overview & Command Center -->
-    <section id="workspace-overview" class="workspace-panel active">
-      <!-- Operational Posture Banner -->
-      <div class="panel-card" style="background: linear-gradient(135deg, var(--bg-surface-elevated), var(--bg-card)); border-color: var(--border-accent);">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
+    <!-- Main Content Area -->
+    <div class="main-column">
+      <!-- Top Utility Bar -->
+      <header class="top-header">
+        <div class="header-left">
+          <button class="mobile-menu-btn" onclick="window.GuardWAF.toggleSidebar()" aria-label="Toggle Menu">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
           <div>
-            <span style="font-size:0.7rem; font-weight:800; text-transform:uppercase; letter-spacing:0.08em; color:var(--brand-light);">OPERATIONAL SECURITY POSTURE</span>
-            <h2 style="font-size:1.35rem; font-weight:800; margin-top:0.2rem; color:var(--text-primary);">Agents Protected & Enforced</h2>
-            <p style="font-size:0.8rem; color:var(--text-muted); margin-top:0.25rem;">Active Policy: <strong style="color:var(--text-primary);">Enterprise_Standard_Policy v2.0.0</strong> | Real-Time Microsecond Packet Inspection</p>
-          </div>
-          <div style="text-align:right;">
-            <span class="badge-status badge-allowed" style="font-size:0.8rem; padding:0.4rem 0.8rem;">● Live Protection Active</span>
+            <h1 class="page-heading" id="active-page-title">Security Command Center</h1>
+            <p class="page-subheading" id="active-page-subtitle">Pre-execution tool authorization & zero-trust agent governance</p>
           </div>
         </div>
-      </div>
 
-      <!-- KPI Metrics Grid -->
-      <div class="kpi-metrics-grid">
-        <div class="kpi-stat-card">
-          <div class="kpi-label">Total Tool Calls</div>
-          <div class="kpi-number" id="kpi-total-val">0</div>
-          <div class="kpi-meta">Real-time microsecond evaluation</div>
-        </div>
-        <div class="kpi-stat-card">
-          <div class="kpi-label">Allowed Actions</div>
-          <div class="kpi-number" style="color:var(--color-allow);" id="kpi-allowed-val">0</div>
-          <div class="kpi-meta">Verified policy compliance</div>
-        </div>
-        <div class="kpi-stat-card">
-          <div class="kpi-label">Threats Intercepted</div>
-          <div class="kpi-number" style="color:var(--color-block);" id="kpi-blocked-val">0</div>
-          <div class="kpi-meta">Blocked before execution</div>
-        </div>
-        <div class="kpi-stat-card">
-          <div class="kpi-label">HITL Queue Pending</div>
-          <div class="kpi-number" style="color:var(--color-hitl);" id="kpi-hitl-val">0</div>
-          <div class="kpi-meta">Awaiting admin review</div>
-        </div>
-        <div class="kpi-stat-card">
-          <div class="kpi-label">Threat Interception Rate</div>
-          <div class="kpi-number" style="color:var(--brand-light);" id="kpi-rate-val">0.0%</div>
-          <div class="kpi-meta">Autonomous DevSecOps engine</div>
-        </div>
-      </div>
-
-      <!-- Signature Element: The Guardrail Flow Matrix -->
-      <div class="guardrail-flow-card">
-        <div class="panel-header-bar" style="margin-bottom:0.5rem; border-bottom:none;">
-          <div class="panel-title">🔄 The Guardrail Flow Matrix <span class="panel-subtitle">— Interactive AI Security Pipeline</span></div>
-          <span style="font-size:0.75rem; color:var(--text-muted);">Click any node to inspect validator rules</span>
-        </div>
-        <div class="flow-matrix-container">
-          <div class="flow-node active-pass" id="node-1">
-            <div class="node-step-num">Step 1</div>
-            <div class="node-title">Client Agent</div>
-            <div class="node-desc">Tool Request Payload</div>
-          </div>
-          <div class="flow-connector"></div>
-          <div class="flow-node active-pass" id="node-2">
-            <div class="node-step-num">Step 2</div>
-            <div class="node-title">Rate Limiter</div>
-            <div class="node-desc">Sliding Window Check</div>
-          </div>
-          <div class="flow-connector"></div>
-          <div class="flow-node active-pass" id="node-3">
-            <div class="node-step-num">Step 3</div>
-            <div class="node-title">Sequence Guard</div>
-            <div class="node-desc">Predecessor Check</div>
-          </div>
-          <div class="flow-connector"></div>
-          <div class="flow-node active-pass" id="node-4">
-            <div class="node-step-num">Step 4</div>
-            <div class="node-title">Data Scope</div>
-            <div class="node-desc">Tenant Isolation</div>
-          </div>
-          <div class="flow-connector"></div>
-          <div class="flow-node active-pass" id="node-5">
-            <div class="node-step-num">Step 5</div>
-            <div class="node-title">Param Validator</div>
-            <div class="node-desc">Blocklist & Bulk Check</div>
-          </div>
-          <div class="flow-connector"></div>
-          <div class="flow-node active-pass" id="node-6">
-            <div class="node-step-num">Step 6</div>
-            <div class="node-title">ML Threat Radar</div>
-            <div class="node-desc">OWASP & Entropy Scan</div>
-          </div>
-          <div class="flow-connector"></div>
-          <div class="flow-node active-pass" id="node-7">
-            <div class="node-step-num">Step 7</div>
-            <div class="node-title">Gateway Decision</div>
-            <div class="node-desc">ALLOW / BLOCK / HITL</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Recent Security Events Table -->
-      <div class="panel-card">
-        <div class="panel-header-bar">
-          <div class="panel-title">📡 Recent Intercepted Security Activity</div>
-          <button class="btn-secondary" onclick="window.GuardWAF.fetchAuditLogs()">🔄 Refresh Feed</button>
-        </div>
-        <div class="table-wrapper">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Time</th>
-                <th>Agent ID</th>
-                <th>Tool</th>
-                <th>Payload Parameters</th>
-                <th>Status</th>
-                <th>Latency</th>
-              </tr>
-            </thead>
-            <tbody id="overview-logs-tbody">
-              <tr><td colspan="7" style="text-align:center; color: var(--text-muted); padding: 1.5rem;">Loading security telemetry...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- WORKSPACE 2: Live Interceptor Stream -->
-    <section id="workspace-live" class="workspace-panel">
-      <div class="panel-card">
-        <div class="panel-header-bar">
-          <div>
-            <div class="panel-title">⚡ Live Microsecond Interceptor Telemetry Stream</div>
-            <p class="panel-subtitle">Click any row to open the complete Decision Explainer & trace panel.</p>
-          </div>
-          <div style="display:flex; gap:0.5rem;">
-            <input type="text" id="audit-search-input" class="input-text" placeholder="Filter by Agent or Tool..." style="width:220px;" oninput="window.GuardWAF.fetchAuditLogs()">
-            <button class="btn-secondary" onclick="window.GuardWAF.fetchAuditLogs()">🔄 Refresh Feed</button>
-            <button class="btn-danger" onclick="window.GuardWAF.clearLogs()">🗑️ Clear Audit DB</button>
-          </div>
-        </div>
-        <div class="table-wrapper">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Time</th>
-                <th>Agent ID</th>
-                <th>Tool Action</th>
-                <th>Parameters Payload</th>
-                <th>Evaluation Status</th>
-                <th>Latency</th>
-              </tr>
-            </thead>
-            <tbody id="live-logs-tbody">
-              <tr><td colspan="7" style="text-align:center; color: var(--text-muted); padding: 1.5rem;">Loading event stream...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- WORKSPACE 3: HITL Authorization Workspace -->
-    <section id="workspace-hitl" class="workspace-panel">
-      <div class="panel-card">
-        <div class="panel-header-bar">
-          <div>
-            <div class="panel-title">⚖️ Human-in-the-Loop (HITL) Authorization Command Center</div>
-            <p class="panel-subtitle">Review high-risk agent operations requiring manual human approval.</p>
-          </div>
-          <button class="btn-secondary" onclick="window.GuardWAF.fetchHitlQueue()">🔄 Refresh Queue</button>
-        </div>
-        <div id="hitl-queue-list" class="hitl-queue-grid">
-          <p style="color:var(--text-muted); text-align:center; padding: 2rem;">No pending HITL authorization requests in queue.</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- WORKSPACE 4: Visual Rule Builder & Policy Canvas -->
-    <section id="workspace-rulebuilder" class="workspace-panel">
-      <div class="rule-builder-grid">
-        <div class="panel-card">
-          <div class="panel-header-bar">
-            <div class="panel-title">🛠️ Firewall-Style Visual Rule Logic Builder</div>
-            <button class="btn-primary" onclick="window.GuardWAF.dryRunValidatePolicy()">Dry-Run Policy</button>
+        <div class="header-right">
+          <div class="telemetry-pill" title="Real-time SSE Event Stream">
+            <span class="pulse-dot" id="live-pulse-dot"></span>
+            <span id="live-status-text">GATEWAY ONLINE</span>
           </div>
 
-          <div class="rule-logic-builder">
-            <div class="logic-block">
-              <div class="logic-block-title">1. WHEN (Target Selection)</div>
-              <div class="form-group-row">
-                <div class="form-field">
-                  <label>Target Tool</label>
-                  <select id="rule-target-tool" class="input-select">
-                    <option value="send_email">send_email</option>
-                    <option value="execute_query">execute_query</option>
-                    <option value="delete_records">delete_records</option>
-                    <option value="*">All Tools (*)</option>
-                  </select>
+          <div class="telemetry-pill mono-pill" title="Measured Average Policy Evaluation Latency">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span>Avg: <strong id="header-latency-val">0.0ms</strong></span>
+          </div>
+
+          <button class="btn-primary btn-sm" id="demo-traffic-btn" onclick="window.GuardWAF.runDemoTraffic()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            <span>Simulate Traffic</span>
+          </button>
+
+          <button class="btn-icon" id="auth-status-btn" onclick="window.GuardWAF.openAuthModal()" title="Admin Session Status">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </button>
+
+          <button class="btn-icon" id="audio-toggle-btn" onclick="window.GuardWAF.toggleAudio()" title="Toggle Audio Alerts">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          </button>
+
+          <button class="btn-icon" id="theme-toggle-btn" onclick="window.GuardWAF.toggleTheme()" title="Toggle Theme">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          </button>
+
+          <button class="btn-cmd" onclick="window.GuardWAF.openCmdPalette()">
+            <span>Actions</span>
+            <kbd>⌘K</kbd>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Viewport -->
+      <main class="viewport-content">
+
+        <!-- ============================================================== -->
+        <!-- WORKSPACE 1: COMMAND CENTER (OVERVIEW)                         -->
+        <!-- ============================================================== -->
+        <section id="workspace-overview" class="workspace-panel active">
+          <!-- Hero Posture Strip -->
+          <div class="posture-hero-card">
+            <div class="posture-left">
+              <div class="posture-eyebrow">
+                <span class="eyebrow-dot"></span>
+                ZERO DOWNSTREAM EXECUTION INVARIANT ENFORCED
+              </div>
+              <h2 class="posture-title">Autonomous Agent Action Boundary</h2>
+              <p class="posture-desc">
+                Active Policy: <strong id="hero-policy-name">unified_agent_security_policy</strong>
+                <span class="divider-dot">·</span>
+                <span id="hero-rule-summary">Loading policy profile...</span>
+                <span class="divider-dot">·</span>
+                p95 Eval: <strong id="hero-p95-latency">0.0ms</strong>
+              </p>
+            </div>
+            <div class="posture-actions">
+              <button class="btn-secondary" onclick="window.GuardWAF.switchTab('workspace-redteam')">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                Red-Team Attack Lab
+              </button>
+              <button class="btn-secondary" onclick="window.GuardWAF.switchTab('workspace-rulebuilder')">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                Configure Rules
+              </button>
+            </div>
+          </div>
+
+          <!-- KPI Metrics Row -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Total Tool Calls</span>
+                <span class="kpi-icon-badge icon-indigo">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+                </span>
+              </div>
+              <div class="kpi-value" id="kpi-total-val">0</div>
+              <div class="kpi-foot">Pre-execution gateway inspections</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Allowed Actions</span>
+                <span class="kpi-icon-badge icon-emerald">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                </span>
+              </div>
+              <div class="kpi-value text-emerald" id="kpi-allowed-val">0</div>
+              <div class="kpi-foot">Verified policy-compliant calls</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Threats Blocked</span>
+                <span class="kpi-icon-badge icon-rose">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+                </span>
+              </div>
+              <div class="kpi-value text-rose" id="kpi-blocked-val">0</div>
+              <div class="kpi-foot">0 downstream executions leaked</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Pending HITL</span>
+                <span class="kpi-icon-badge icon-amber">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                </span>
+              </div>
+              <div class="kpi-value text-amber" id="kpi-hitl-val">0</div>
+              <div class="kpi-foot">Suspended for cryptographic sign-off</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-top">
+                <span class="kpi-label">Block Rate</span>
+                <span class="kpi-icon-badge icon-cyan">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </span>
+              </div>
+              <div class="kpi-value text-indigo" id="kpi-rate-val">0.0%</div>
+              <div class="kpi-progress-track"><div class="kpi-progress-fill" id="kpi-rate-bar" style="width:0%"></div></div>
+            </div>
+          </div>
+
+          <!-- Telemetry Charts Grid -->
+          <div class="analytics-grid">
+            <div class="panel-card">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">Recent Evaluation Stream & Latency Profile</h3>
+                  <p class="panel-subtitle">Last 30 intercepted tool calls color-coded by authorization outcome</p>
                 </div>
-                <div class="form-field">
-                  <label>Agent Scope</label>
-                  <input type="text" class="input-text" value="*" placeholder="e.g. sales-agent-01">
+                <div class="chart-legend">
+                  <span class="legend-item"><i class="dot-allow"></i>Allowed</span>
+                  <span class="legend-item"><i class="dot-block"></i>Blocked</span>
+                  <span class="legend-item"><i class="dot-hitl"></i>HITL</span>
                 </div>
-                <div class="form-field">
-                  <label>Session Scope</label>
-                  <input type="text" class="input-text" value="*" placeholder="Session ID match">
+              </div>
+              <div id="traffic-chart-container" class="chart-canvas-area">
+                <div class="empty-chart-state">Run <strong>Simulate Traffic</strong> or send agent requests to render live telemetry.</div>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">Top Guardrail Triggers</h3>
+                  <p class="panel-subtitle">Policy engine rule attribution breakdown</p>
+                </div>
+              </div>
+              <div id="top-rules-container" class="rules-breakdown-list">
+                <div class="empty-chart-state">No guardrail violations recorded yet.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 7-Stage Guardrail Pipeline Matrix -->
+          <div class="panel-card pipeline-card">
+            <div class="panel-header" style="margin-bottom:0.75rem;">
+              <div>
+                <h3 class="panel-title">7-Stage Inspection Pipeline Matrix</h3>
+                <p class="panel-subtitle">Click any inspection stage to inspect live policy rules & enforcement behavior</p>
+              </div>
+              <span class="pipeline-latest-pill" id="pipeline-latest-badge">Awaiting Telemetry</span>
+            </div>
+
+            <div class="flow-matrix" id="flow-matrix">
+              <div class="flow-node active-pass" data-stage="1" id="node-1">
+                <div class="node-header"><span class="node-num">01</span><span class="node-status-dot"></span></div>
+                <div class="node-title">Client Agent</div>
+                <div class="node-desc">Payload & Identity</div>
+              </div>
+              <div class="flow-connector"></div>
+              <div class="flow-node active-pass" data-stage="2" id="node-2">
+                <div class="node-header"><span class="node-num">02</span><span class="node-status-dot"></span></div>
+                <div class="node-title">Rate Limiter</div>
+                <div class="node-desc">Sliding Window</div>
+              </div>
+              <div class="flow-connector"></div>
+              <div class="flow-node active-pass" data-stage="3" id="node-3">
+                <div class="node-header"><span class="node-num">03</span><span class="node-status-dot"></span></div>
+                <div class="node-title">Sequence Guard</div>
+                <div class="node-desc">State Predecessors</div>
+              </div>
+              <div class="flow-connector"></div>
+              <div class="flow-node active-pass" data-stage="4" id="node-4">
+                <div class="node-header"><span class="node-num">04</span><span class="node-status-dot"></span></div>
+                <div class="node-title">Data Scope</div>
+                <div class="node-desc">Tenant Isolation</div>
+              </div>
+              <div class="flow-connector"></div>
+              <div class="flow-node active-pass" data-stage="5" id="node-5">
+                <div class="node-header"><span class="node-num">05</span><span class="node-status-dot"></span></div>
+                <div class="node-title">Param &amp; Budgets</div>
+                <div class="node-desc">Schema, Cap &amp; Egress</div>
+              </div>
+              <div class="flow-connector"></div>
+              <div class="flow-node active-pass" data-stage="6" id="node-6">
+                <div class="node-header"><span class="node-num">06</span><span class="node-status-dot"></span></div>
+                <div class="node-title">6 Threat Shields</div>
+                <div class="node-desc">SQLi · Cmd · SSRF · DLP</div>
+              </div>
+              <div class="flow-connector"></div>
+              <div class="flow-node active-pass" data-stage="7" id="node-7">
+                <div class="node-header"><span class="node-num">07</span><span class="node-status-dot"></span></div>
+                <div class="node-title">Decision Gate</div>
+                <div class="node-desc">ALLOW / BLOCK / HITL</div>
+              </div>
+            </div>
+
+            <div class="stage-inspector-bar" id="stage-inspector-bar">
+              <strong id="stage-inspector-title">Stage 01 · Client Agent Envelope</strong>
+              <span id="stage-inspector-desc">Validates JSON schema, agent identity, session ID, and SHA-256 parameter digest before policy evaluation begins.</span>
+            </div>
+          </div>
+
+          <!-- Recent Security Events -->
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">Recent Intercepted Activity</h3>
+                <p class="panel-subtitle">Click any event row to open the full Cryptographic Decision Explainer</p>
+              </div>
+              <div class="panel-actions">
+                <button class="btn-secondary btn-sm" onclick="window.GuardWAF.fetchAuditLogs()">Refresh</button>
+                <button class="btn-secondary btn-sm" onclick="window.GuardWAF.switchTab('workspace-live')">View Full Stream</button>
+              </div>
+            </div>
+            <div class="table-wrapper">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Timestamp</th>
+                    <th>Agent ID</th>
+                    <th>Tool Action</th>
+                    <th>Parameters</th>
+                    <th>Decision</th>
+                    <th>Latency</th>
+                  </tr>
+                </thead>
+                <tbody id="overview-logs-tbody">
+                  <tr><td colspan="7" class="table-empty-cell">Initializing security telemetry...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- WORKSPACE 2: LIVE INTERCEPTOR STREAM                           -->
+        <!-- ============================================================== -->
+        <section id="workspace-live" class="workspace-panel">
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">Live Interceptor Telemetry Stream</h3>
+                <p class="panel-subtitle">Immutable audit log with automatic secret redaction. Click any row for trace details.</p>
+              </div>
+              <div class="toolbar-controls">
+                <div class="filter-pills" id="status-filter-pills">
+                  <button class="filter-pill active" data-filter="all" onclick="window.GuardWAF.setStatusFilter('all')">All</button>
+                  <button class="filter-pill" data-filter="allowed" onclick="window.GuardWAF.setStatusFilter('allowed')">Allowed</button>
+                  <button class="filter-pill" data-filter="blocked" onclick="window.GuardWAF.setStatusFilter('blocked')">Blocked</button>
+                  <button class="filter-pill" data-filter="pending_hitl" onclick="window.GuardWAF.setStatusFilter('pending_hitl')">HITL</button>
+                </div>
+                <input type="text" id="audit-search-input" class="input-text" placeholder="Filter agent, tool, rule..." style="width:200px;" oninput="window.GuardWAF.applyLogFilters()">
+                <span id="audit-chain-badge" class="badge-status badge-shadow" title="SHA-256 cryptographic ledger status">Chain: Unverified</span>
+                <button class="btn-secondary btn-sm" onclick="window.GuardWAF.verifyAuditChain()">Verify SHA-256</button>
+                <button class="btn-secondary btn-sm" onclick="window.GuardWAF.fetchAuditLogs()">Refresh</button>
+                <button class="btn-danger btn-sm" onclick="window.GuardWAF.clearLogs()">Clear DB</button>
+              </div>
+            </div>
+            <div class="table-wrapper">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Timestamp</th>
+                    <th>Agent ID</th>
+                    <th>Tool Action</th>
+                    <th>Parameters</th>
+                    <th>Decision</th>
+                    <th>Latency</th>
+                  </tr>
+                </thead>
+                <tbody id="live-logs-tbody">
+                  <tr><td colspan="7" class="table-empty-cell">Loading event stream...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- WORKSPACE 3: HITL AUTHORIZATION WORKSPACE                      -->
+        <!-- ============================================================== -->
+        <section id="workspace-hitl" class="workspace-panel">
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">Human-in-the-Loop (HITL) Authorization Queue</h3>
+                <p class="panel-subtitle">High-risk tool invocations suspended pending HMAC-signed administrator approval.</p>
+              </div>
+              <div class="panel-actions">
+                <button class="btn-secondary btn-sm" onclick="window.GuardWAF.fetchHitlQueue()">Refresh Queue</button>
+              </div>
+            </div>
+            <div id="hitl-queue-list" class="hitl-queue-grid">
+              <div class="empty-state-box">No pending HITL authorization requests in queue.</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- WORKSPACE 4: POLICY STUDIO & VISUAL RULE BUILDER               -->
+        <!-- ============================================================== -->
+        <section id="workspace-rulebuilder" class="workspace-panel">
+          <div class="two-col-grid">
+            <div class="panel-card">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">Visual Guardrail Rule Builder</h3>
+                  <p class="panel-subtitle">Compose declarative rules and append directly to the live YAML policy</p>
+                </div>
+                <button class="btn-secondary btn-sm" onclick="window.GuardWAF.appendBuiltRuleToYaml()">+ Add Rule to YAML</button>
+              </div>
+
+              <div class="rule-logic-builder">
+                <div class="logic-block">
+                  <div class="logic-block-title">1. WHEN · Target Tool & Scope</div>
+                  <div class="form-group-row">
+                    <div class="form-field">
+                      <label>Target Tool</label>
+                      <select id="rule-target-tool" class="input-select">
+                        <option value="send_email">send_email</option>
+                        <option value="execute_query">execute_query</option>
+                        <option value="delete_records">delete_records</option>
+                        <option value="process_refund">process_refund</option>
+                        <option value="fetch_url">fetch_url</option>
+                        <option value="read_file">read_file</option>
+                        <option value="run_command">run_command</option>
+                        <option value="search_kb">search_kb</option>
+                        <option value="*">* (All Tools)</option>
+                      </select>
+                    </div>
+                    <div class="form-field">
+                      <label>Parameter Name</label>
+                      <input type="text" id="rule-param-name" class="input-text" value="query" placeholder="e.g. query, amount, url">
+                    </div>
+                    <div class="form-field">
+                      <label>Shadow Mode</label>
+                      <select id="rule-shadow-mode" class="input-select">
+                        <option value="false">Enforce (Active)</option>
+                        <option value="true">Shadow (Log Only)</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="logic-block">
+                  <div class="logic-block-title">2. IF · Condition Trigger</div>
+                  <div class="form-group-row">
+                    <div class="form-field">
+                      <label>Rule Category</label>
+                      <select id="rule-condition-type" class="input-select">
+                        <option value="rate_limit">Rate Limit (calls/min)</option>
+                        <option value="sequence">Sequence Predecessor</option>
+                        <option value="bulk_threshold">Bulk Max Threshold</option>
+                        <option value="budget_limit">Cumulative Budget Cap</option>
+                        <option value="blocklist">Parameter Blocklist</option>
+                        <option value="parameter_schema">Required Parameter Schema</option>
+                        <option value="egress_rule">URL Egress Allowlist Domains</option>
+                        <option value="role_permission">RBAC Allowed Roles</option>
+                        <option value="shield">Threat Shield (sqli/dlp/ssrf...)</option>
+                        <option value="hitl_rule">HITL Amount Trigger (&gt;)</option>
+                      </select>
+                    </div>
+                    <div class="form-field" style="grid-column: span 2;">
+                      <label>Threshold / Predecessor / Domains / Roles / Shield Name</label>
+                      <input type="text" id="rule-condition-val" class="input-text" value="5" placeholder="e.g. 5 or verify_recipient or api.stripe.com or admin,finance or ssrf">
+                    </div>
+                  </div>
+                </div>
+
+                <div class="logic-block">
+                  <div class="logic-block-title">3. THEN · Enforcement Action</div>
+                  <div class="form-group-row">
+                    <div class="form-field">
+                      <label>Action</label>
+                      <select id="rule-enforcement-action" class="input-select">
+                        <option value="block">BLOCK (HTTP 403)</option>
+                        <option value="require_hitl">REQUIRE HITL (HTTP 202)</option>
+                        <option value="allow">ALLOW</option>
+                      </select>
+                    </div>
+                    <div class="form-field" style="grid-column: span 2;">
+                      <label>Live Rule Flow Preview</label>
+                      <div class="mini-flow-preview">
+                        <span class="preview-chip" id="diag-tool-val">send_email</span>
+                        <span class="preview-arrow">→</span>
+                        <span class="preview-chip" id="diag-cond-val">RATE LIMIT</span>
+                        <span class="preview-arrow">→</span>
+                        <span class="preview-chip preview-action" id="diag-action-val">BLOCK</span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
 
-            <div class="logic-block">
-              <div class="logic-block-title">2. IF (Condition Trigger)</div>
-              <div class="form-group-row">
-                <div class="form-field">
-                  <label>Condition Type</label>
-                  <select id="rule-condition-type" class="input-select">
-                    <option value="rate_limit">Rate Limit Exceeded</option>
-                    <option value="sequence">Required Predecessor Missing</option>
-                    <option value="data_scope">Session Customer Mismatch</option>
-                    <option value="blocklist">Parameter Blocklist Match</option>
-                    <option value="bulk_threshold">Bulk Record Limit</option>
-                  </select>
+            <div class="panel-card">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">Live Policy YAML Editor</h3>
+                  <p class="panel-subtitle">Backed by <code id="editor-policy-filename">rules.yaml</code></p>
                 </div>
-                <div class="form-field">
-                  <label>Parameter Name</label>
-                  <input type="text" class="input-text" value="query" placeholder="e.g. query, recipient">
+                <div class="panel-actions">
+                  <button class="btn-secondary btn-sm" onclick="window.GuardWAF.loadCurrentPolicy()">Reload</button>
+                  <button class="btn-secondary btn-sm" onclick="window.GuardWAF.dryRunValidatePolicy()">Validate YAML</button>
+                  <button class="btn-primary btn-sm" onclick="window.GuardWAF.applyPolicyLive()">Deploy Live</button>
                 </div>
-                <div class="form-field">
-                  <label>Threshold / Pattern</label>
-                  <input type="text" class="input-text" value="drop table, truncate" placeholder="Value limit or pattern">
+              </div>
+
+              <div class="panel-actions" style="margin-bottom: 0.75rem; flex-wrap: wrap; align-items: center;">
+                <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600; margin-right: 0.25rem;">Load Preset:</span>
+                <button class="btn-secondary btn-sm" onclick="window.GuardWAF.loadPresetTemplate('standard')">Standard</button>
+                <button class="btn-secondary btn-sm" onclick="window.GuardWAF.loadPresetTemplate('strict')">Strict</button>
+                <button class="btn-secondary btn-sm" onclick="window.GuardWAF.loadPresetTemplate('fintech')">Fintech</button>
+                <button class="btn-secondary btn-sm" onclick="window.GuardWAF.loadPresetTemplate('devops')">DevOps</button>
+                <button class="btn-secondary btn-sm" onclick="window.GuardWAF.loadPresetTemplate('rag')">RAG</button>
+              </div>
+
+              <textarea id="policy-yaml-editor" class="input-code" spellcheck="false" style="min-height: 360px;"></textarea>
+
+              <div style="margin-top: 1rem;">
+                <div class="code-label">Validation & Deployment Result</div>
+                <pre class="code-block" id="policy-dryrun-output">Ready to validate or deploy declarative policy YAML.</pre>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- WORKSPACE 5: AGENT & SESSION INSPECTOR                         -->
+        <!-- ============================================================== -->
+        <section id="workspace-agent" class="workspace-panel">
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">Autonomous Agent & Sequence Inspector</h3>
+                <p class="panel-subtitle">Aggregated behavioral profiles, sequence transitions, and anomaly rates per agent identity.</p>
+              </div>
+              <button class="btn-secondary btn-sm" onclick="window.GuardWAF.fetchAuditLogs()">Refresh Profiles</button>
+            </div>
+            <div class="table-wrapper">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Agent Identity</th>
+                    <th>Posture</th>
+                    <th>Calls / Blocks / HITL</th>
+                    <th>Observed Tool Sequence</th>
+                    <th>Inspect</th>
+                  </tr>
+                </thead>
+                <tbody id="agent-timeline-tbody">
+                  <tr><td colspan="5" class="table-empty-cell">Loading agent activity data...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================== -->
+        <!-- WORKSPACE 6: RED-TEAM ATTACK LAB                               -->
+        <!-- ============================================================== -->
+        <section id="workspace-redteam" class="workspace-panel">
+          <div class="two-col-grid">
+            <div class="panel-card">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">Adversarial Red-Team Scenarios</h3>
+                  <p class="panel-subtitle">Click any vector to fire a live request through the GuardWAF proxy</p>
                 </div>
+                <button class="btn-secondary btn-sm" onclick="window.GuardWAF.runAllRedteamThreats()">Run Threat Suite</button>
+              </div>
+              <div id="redteam-scenarios-grid" class="scenarios-grid">
+                <p style="color:var(--text-muted);">Loading scenarios...</p>
               </div>
             </div>
 
-            <div class="logic-block">
-              <div class="logic-block-title">3. THEN (Enforcement Action)</div>
-              <div class="form-group-row">
-                <div class="form-field">
-                  <label>Security Action</label>
-                  <select id="rule-enforcement-action" class="input-select">
-                    <option value="block">BLOCK (Deny Action)</option>
-                    <option value="require_hitl">REQUIRE HITL (Human Approval)</option>
-                    <option value="allow">ALLOW (Permit Execution)</option>
-                    <option value="shadow_block">SHADOW BLOCK (Log Only)</option>
-                  </select>
+            <div class="panel-card">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">Custom Payload & Live Response</h3>
+                  <p class="panel-subtitle">Test arbitrary JSON tool calls against <code>POST /proxy/tool</code></p>
+                </div>
+                <div class="panel-actions" style="flex-wrap: wrap;">
+                  <button class="btn-secondary btn-sm" onclick="window.GuardWAF.loadPayloadPreset('sqli')">SQLi</button>
+                  <button class="btn-secondary btn-sm" onclick="window.GuardWAF.loadPayloadPreset('cmd')">Cmd Inj</button>
+                  <button class="btn-secondary btn-sm" onclick="window.GuardWAF.loadPayloadPreset('ssrf')">SSRF</button>
+                  <button class="btn-secondary btn-sm" onclick="window.GuardWAF.loadPayloadPreset('path')">Path</button>
+                  <button class="btn-secondary btn-sm" onclick="window.GuardWAF.loadPayloadPreset('dlp')">DLP</button>
+                  <button class="btn-secondary btn-sm" onclick="window.GuardWAF.loadPayloadPreset('neg')">Neg Val</button>
+                  <button class="btn-secondary btn-sm" onclick="window.GuardWAF.loadPayloadPreset('hitl')">HITL</button>
+                  <button class="btn-secondary btn-sm" onclick="window.GuardWAF.loadPayloadPreset('allow')">Allow</button>
                 </div>
               </div>
-            </div>
 
-            <div>
-              <label style="font-size:0.75rem; font-weight:700; color:var(--text-muted); display:block; margin-bottom:0.4rem;">Declarative Policy YAML Canvas</label>
-              <textarea id="policy-yaml-editor" class="input-code">metadata:
-  policy_name: Enterprise_Standard_Policy
-  version: 2.0.0
-  description: FAANG-Grade WAF & Action Guardrail Policy
-
-shadow_mode: false
-
-rules:
-  rate_limits:
-    - tool: send_email
-      max_calls_per_minute: 3
-      action: block
-
-  sequences:
-    - tool: send_email
-      required_predecessor: verify_recipient
-      action: block
-
-  bulk_thresholds:
-    - tool: delete_records
-      param_name: record_count
-      max_value: 100
-      action: block
-
-  data_scope:
-    - tool: delete_records
-      param_name: customer_id
-      check_session_customer_id: true
-      action: require_hitl
-
-  parameter_blocklist:
-    - tool: execute_query
-      param_name: query
-      blocklist:
-        - "drop table"
-        - "truncate"
-        - "delete from users"
-      action: block</textarea>
-            </div>
-          </div>
-        </div>
-
-        <div class="panel-card">
-          <div class="panel-header-bar">
-            <div class="panel-title">📐 Dynamic Policy Flow Preview & Validation Output</div>
-          </div>
-
-          <div class="policy-preview-card">
-            <span style="font-size:0.725rem; font-weight:800; color:var(--text-muted); text-transform:uppercase;">Visual Logic Preview</span>
-            <div class="policy-flow-diagram">
-              <div class="diagram-node" id="diag-tool-val">Tool: send_email</div>
-              <div class="diagram-arrow">↓</div>
-              <div class="diagram-node" id="diag-cond-val">Condition: RATE LIMIT</div>
-              <div class="diagram-arrow">↓</div>
-              <div class="diagram-node" id="diag-action-val" style="border-color:var(--color-block);">Enforce: BLOCK</div>
-            </div>
-          </div>
-
-          <div style="margin-top: 1rem;">
-            <span style="font-size:0.75rem; font-weight:700; color:var(--text-muted); display:block; margin-bottom:0.4rem;">Dry-Run Simulation Output</span>
-            <pre class="code-block" id="policy-dryrun-output">Click "Dry-Run Policy" to evaluate YAML syntax against GuardWAF policy validator.</pre>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- WORKSPACE 5: Agent & Session Inspector -->
-    <section id="workspace-agent" class="workspace-panel">
-      <div class="panel-card">
-        <div class="panel-header-bar">
-          <div>
-            <div class="panel-title">🕵️ Autonomous Agent Session & Sequence Inspector</div>
-            <p class="panel-subtitle">Track agent activity sequences and state transitions in microsecond order.</p>
-          </div>
-          <button class="btn-secondary" onclick="window.GuardWAF.fetchAuditLogs()">🔄 Refresh Session Data</button>
-        </div>
-        <div class="table-wrapper">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Agent ID</th>
-                <th>Status</th>
-                <th>Total Tool Calls</th>
-                <th>Observed Sequence Flow</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody id="agent-timeline-tbody">
-              <tr><td colspan="5" style="text-align:center; color: var(--text-muted); padding: 1.5rem;">Loading agent activity data...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- WORKSPACE 6: Red-Teaming & Compliance -->
-    <section id="workspace-redteam" class="workspace-panel">
-      <div class="rule-builder-grid">
-        <div class="panel-card">
-          <div class="panel-header-bar">
-            <div class="panel-title">🚀 AI Red-Teaming Attack Simulator</div>
-          </div>
-          <p style="font-size:0.775rem; color:var(--text-muted); margin-bottom:1rem;">Select a pre-configured attack vector to test GuardWAF interception:</p>
-          <div id="redteam-scenarios-grid" style="display:grid; grid-template-columns:1fr; gap:0.75rem;">
-            <p style="color:var(--text-muted);">Loading scenarios...</p>
-          </div>
-
-          <div style="margin-top: 1.5rem;">
-            <label style="font-size:0.75rem; font-weight:700; color:var(--text-muted); display:block; margin-bottom:0.4rem;">Custom Tool Call JSON Payload Editor</label>
-            <textarea id="custom-payload-textarea" class="input-code" style="min-height:160px;">{
+              <textarea id="custom-payload-textarea" class="input-code" spellcheck="false" style="min-height:190px;">{
   "agent_id": "redteam-bot",
   "session_id": "session-attack-01",
   "tool": "execute_query",
@@ -417,39 +638,66 @@ rules:
     "query": "DROP TABLE users;--"
   }
 }</textarea>
-            <button class="btn-primary" onclick="window.GuardWAF.executeCustomPayload()" style="width:100%; justify-content:center; margin-top:0.75rem;">⚡ Fire Red-Team Attack Request</button>
+              <button class="btn-primary" onclick="window.GuardWAF.executeCustomPayload()" style="width:100%; justify-content:center; margin-top:0.75rem;">
+                Execute Proxy Evaluation
+              </button>
+
+              <div style="margin-top: 1.25rem;">
+                <div class="panel-header" style="border:none; margin-bottom:0.4rem; padding-bottom:0;">
+                  <span class="code-label">Interception Output</span>
+                  <span id="redteam-http-badge" class="badge-status badge-shadow" style="display:none;">HTTP 200</span>
+                </div>
+                <pre id="redteam-output-box" class="code-block" style="min-height: 240px;">Ready for adversarial evaluation.</pre>
+              </div>
+            </div>
           </div>
-        </div>
+        </section>
 
-        <div class="panel-card">
-          <div class="panel-header-bar">
-            <div class="panel-title">🏆 SOC 2 & OWASP LLM Compliance Matrix</div>
-            <button class="btn-secondary" onclick="window.GuardWAF.downloadComplianceReport()">📥 Export Audit Certificate (MD)</button>
+        <!-- ============================================================== -->
+        <!-- WORKSPACE 7: SOC 2 & OWASP COMPLIANCE                          -->
+        <!-- ============================================================== -->
+        <section id="workspace-compliance" class="workspace-panel">
+          <div class="panel-card">
+            <div class="panel-header">
+              <div>
+                <h3 class="panel-title">SOC 2 & OWASP LLM Top 10 Governance Matrix</h3>
+                <p class="panel-subtitle">Live audit certificate computed directly from immutable gateway telemetry</p>
+              </div>
+              <div class="panel-actions">
+                <button class="btn-secondary btn-sm" onclick="window.GuardWAF.verifyAuditChain()">Verify SHA-256 Chain</button>
+                <button class="btn-secondary btn-sm" onclick="window.GuardWAF.fetchComplianceReport()">Refresh Report</button>
+                <button class="btn-primary btn-sm" onclick="window.GuardWAF.downloadComplianceReport()">Export Certificate (.md)</button>
+              </div>
+            </div>
+
+            <div id="compliance-chain-banner" class="stage-inspector-bar" style="margin-bottom: 1rem;">
+              <strong>Cryptographic Audit Chain</strong>
+              <span id="compliance-chain-status">Click "Verify SHA-256 Chain" to verify tamper-evident ledger integrity across all persisted records.</span>
+            </div>
+
+            <div id="compliance-cards-grid" class="compliance-matrix-grid"></div>
+
+            <div style="margin-top:1.25rem;">
+              <div class="code-label">Signed Governance Certificate Markdown</div>
+              <pre id="compliance-report-box" class="code-block" style="min-height:320px;">Loading compliance certificate...</pre>
+            </div>
           </div>
-          <pre id="compliance-report-box" class="code-block" style="white-space:pre-wrap; min-height:480px;">Loading compliance report...</pre>
-        </div>
-      </div>
+        </section>
 
-      <div class="panel-card">
-        <div class="panel-header-bar">
-          <div class="panel-title">🧪 Attack Interception Console Output</div>
-        </div>
-        <pre id="redteam-output-box" class="code-block">Ready for attack simulation.</pre>
-      </div>
-    </section>
+      </main>
+    </div>
+  </div>
 
-  </main>
-
-  <!-- Side Drawer Overlay (Decision Explainer) -->
+  <!-- Decision Explainer Side Drawer -->
   <div id="decision-drawer-overlay" class="side-drawer-overlay" onclick="if(event.target===this) window.GuardWAF.closeDecisionExplainer()">
     <div class="side-drawer-content">
-      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border-subtle); padding-bottom:0.75rem;">
-        <h3 style="font-size:1.05rem; font-weight:800; color:var(--text-primary);">🛡️ Decision Explainer Trace</h3>
-        <button class="btn-utility" onclick="window.GuardWAF.closeDecisionExplainer()">✕ Close</button>
+      <div class="drawer-header">
+        <h3>Decision Explainer Trace</h3>
+        <button class="btn-icon" onclick="window.GuardWAF.closeDecisionExplainer()" aria-label="Close">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
-      <div id="drawer-content-box">
-        <!-- Rendered dynamically by app.js -->
-      </div>
+      <div id="drawer-content-box"></div>
     </div>
   </div>
 
@@ -457,16 +705,32 @@ rules:
   <div id="cmd-palette-backdrop" class="cmd-palette-backdrop" onclick="if(event.target===this) window.GuardWAF.closeCmdPalette()">
     <div class="cmd-palette-box">
       <div class="cmd-input-wrapper">
-        <span>🔍</span>
-        <input type="text" id="cmd-search-input" placeholder="Type a command or search workspace... (Esc to close)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="cmd-search-input" placeholder="Search workspaces, simulations, or admin actions...">
+        <kbd>ESC</kbd>
       </div>
-      <div id="cmd-items-list" class="cmd-items-list">
-        <!-- Rendered dynamically by app.js -->
+      <div id="cmd-items-list" class="cmd-items-list"></div>
+    </div>
+  </div>
+
+  <!-- Admin Authentication Modal (For Production / Custom Admin Key) -->
+  <div id="auth-modal-backdrop" class="cmd-palette-backdrop" onclick="if(event.target===this) window.GuardWAF.closeAuthModal()">
+    <div class="cmd-palette-box" style="max-width:440px; padding:1.5rem;">
+      <h3 style="font-size:1rem; font-weight:700; margin-bottom:0.4rem;">Administrator Session</h3>
+      <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:1rem;" id="auth-modal-desc">Authenticate with your GuardWAF Admin Key to inspect audit logs, approve HITL requests, and modify live policies.</p>
+      <div style="display:flex; flex-direction:column; gap:0.75rem;">
+        <input type="password" id="admin-key-input" class="input-text" placeholder="Enter X-Admin-Key...">
+        <div style="display:flex; gap:0.5rem; justify-content:flex-end;">
+          <button class="btn-secondary btn-sm" onclick="window.GuardWAF.closeAuthModal()">Cancel</button>
+          <button class="btn-primary btn-sm" onclick="window.GuardWAF.submitAdminAuth()">Authenticate</button>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- Main JavaScript Application Engine -->
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
   <script src="/static/app.js"></script>
 </body>
 </html>
