@@ -7,7 +7,7 @@ egress controls, RBAC, conditional HITL gates, and circuit breakers.
 import enum
 import threading
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -146,7 +146,7 @@ class BulkThresholdRule(BaseModel):
     max_value: float
     min_value: Optional[float] = None
     allow_negative: bool = False
-    action: str = "block"
+    action: Literal["block", "require_hitl", "audit"] = "block"
     shadow_mode: bool = False
 
 

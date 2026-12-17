@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import fnmatch
 import hashlib
+import math
 import re
 import threading
 import uuid
@@ -628,46 +629,103 @@ class ActionEvaluator:
                             risk_score_floor=85.0,
                         )
 
-        # 5. Bulk Operations Threshold & Negative Value Check
+        # 5. Bulk Operations Threshold & Strict Numeric Type / Negative Value Check
         for rule in rules.bulk_thresholds:
             if _tool_matches(rule.tool, intent.tool_name):
+                is_shadow = rule.shadow_mode or global_shadow
                 found, val = extract_parameter_value(intent.parameters, rule.param_name)
-                if found and isinstance(val, (int, float)) and not isinstance(val, bool):
-                    is_shadow = rule.shadow_mode or global_shadow
-                    if not getattr(rule, "allow_negative", False) and val < 0:
-                        return self._finalize_block(
-                            intent,
-                            session_id,
-                            f"Negative Value Violation: Parameter '{rule.param_name}' value {val} cannot be negative",
-                            f"bulk_thresholds: negative value rejected for '{rule.param_name}'",
-                            is_shadow,
-                            risk_score_floor=90.0,
-                        )
-                    if rule.min_value is not None and val < rule.min_value:
-                        return self._finalize_block(
-                            intent,
-                            session_id,
-                            f"Minimum Threshold Violation: Parameter '{rule.param_name}' value {val} is below min {rule.min_value}",
-                            f"bulk_thresholds: min {rule.min_value} for '{rule.param_name}'",
-                            is_shadow,
-                            risk_score_floor=75.0,
-                        )
-                    if val > rule.max_value:
-                        return self._finalize_block(
-                            intent,
-                            session_id,
-                            f"Bulk Threshold Exceeded: Parameter '{rule.param_name}' value {val} exceeds max {rule.max_value}",
-                            f"bulk_thresholds: max {rule.max_value} for '{rule.param_name}'",
-                            is_shadow,
-                            risk_score_floor=70.0,
-                        )
+                if not found or val is None:
+                    return self._finalize_block(
+                        intent,
+                        session_id,
+                        f"Missing Numeric Parameter: Required parameter '{rule.param_name}' is missing or None",
+                        f"bulk_thresholds: missing '{rule.param_name}'",
+                        is_shadow,
+                        risk_score_floor=85.0,
+                    )
+                if isinstance(val, bool) or not isinstance(val, (int, float)) or not math.isfinite(val):
+                    return self._finalize_block(
+                        intent,
+                        session_id,
+                        f"Invalid Numeric Type: Parameter '{rule.param_name}' expected finite number, got {type(val).__name__}",
+                        f"bulk_thresholds: invalid numeric type for '{rule.param_name}'",
+                        is_shadow,
+                        risk_score_floor=85.0,
+                    )
+                if not getattr(rule, "allow_negative", False) and val < 0:
+                    return self._finalize_block(
+                        intent,
+                        session_id,
+                        f"Negative Value Violation: Parameter '{rule.param_name}' value {val} cannot be negative",
+                        f"bulk_thresholds: negative value rejected for '{rule.param_name}'",
+                        is_shadow,
+                        risk_score_floor=90.0,
+                    )
 
-        # 6. Cumulative Budget Negative-Value Pre-Check (Atomic consumption occurs post-HITL below)
+                threshold_reason: Optional[str] = None
+                threshold_rule_id: Optional[str] = None
+                threshold_floor = 70.0
+                if rule.min_value is not None and val < rule.min_value:
+                    threshold_reason = f"Minimum Threshold Violation: Parameter '{rule.param_name}' value {val} is below min {rule.min_value}"
+                    threshold_rule_id = f"bulk_thresholds: min {rule.min_value} for '{rule.param_name}'"
+                    threshold_floor = 75.0
+                elif val > rule.max_value:
+                    threshold_reason = f"Bulk Threshold Exceeded: Parameter '{rule.param_name}' value {val} exceeds max {rule.max_value}"
+                    threshold_rule_id = f"bulk_thresholds: max {rule.max_value} for '{rule.param_name}'"
+                    threshold_floor = 70.0
+
+                if threshold_reason and threshold_rule_id:
+                    rule_action = getattr(rule, "action", "block")
+                    if rule_action == "audit" and not is_shadow:
+                        continue
+                    if rule_action == "require_hitl" and not is_shadow:
+                        risk_eval = ThreatRiskEvaluator.evaluate(
+                            intent.tool_name,
+                            intent.parameters,
+                            intent.session_context,
+                            matched_rule=threshold_rule_id,
+                        )
+                        return self._create_pending_action(
+                            intent,
+                            session_id,
+                            principal_id,
+                            matched_rule=threshold_rule_id,
+                            outcome=threshold_reason,
+                            risk_eval=risk_eval,
+                        )
+                    return self._finalize_block(
+                        intent,
+                        session_id,
+                        threshold_reason,
+                        threshold_rule_id,
+                        is_shadow,
+                        risk_score_floor=threshold_floor,
+                    )
+
+        # 6. Cumulative Budget Strict Numeric & Negative-Value Pre-Check (Atomic consumption occurs post-HITL below)
         for rule in getattr(rules, "budget_limits", []):
             if _tool_matches(rule.tool, intent.tool_name):
+                is_shadow = rule.shadow_mode or global_shadow
                 found, val = extract_parameter_value(intent.parameters, rule.param_name)
-                if found and isinstance(val, (int, float)) and not isinstance(val, bool) and val < 0:
-                    is_shadow = rule.shadow_mode or global_shadow
+                if not found or val is None:
+                    return self._finalize_block(
+                        intent,
+                        session_id,
+                        f"Missing Budget Parameter: Required parameter '{rule.param_name}' is missing or None",
+                        f"budget_limits: missing '{rule.param_name}'",
+                        is_shadow,
+                        risk_score_floor=85.0,
+                    )
+                if isinstance(val, bool) or not isinstance(val, (int, float)) or not math.isfinite(val):
+                    return self._finalize_block(
+                        intent,
+                        session_id,
+                        f"Invalid Budget Numeric Type: Parameter '{rule.param_name}' expected finite number, got {type(val).__name__}",
+                        f"budget_limits: invalid numeric type for '{rule.param_name}'",
+                        is_shadow,
+                        risk_score_floor=85.0,
+                    )
+                if val < 0:
                     return self._finalize_block(
                         intent,
                         session_id,

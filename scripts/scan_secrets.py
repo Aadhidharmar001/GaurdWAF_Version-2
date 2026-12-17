@@ -68,7 +68,7 @@ def main() -> int:
     total_findings = 0
 
     for dirpath, dirnames, filenames in os.walk(root_dir):
-        dirnames[:] = [d for d in dirnames if d not in EXCLUDED_DIRS]
+        dirnames[:] = [d for d in dirnames if d not in EXCLUDED_DIRS and not d.startswith(".venv")]
         for fname in filenames:
             if fname in EXCLUDED_FILES or fname.endswith((".pyc", ".db", ".zip", ".png", ".jpg")):
                 continue
