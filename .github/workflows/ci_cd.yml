@@ -133,7 +133,7 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install build setuptools wheel pip-audit
+          pip install --upgrade build setuptools wheel pip-audit
           python scripts/build_release.py
           pip install --find-links dist "guardwaf" "guardwaf-gateway[postgres]"
       - name: Scan Dependencies
