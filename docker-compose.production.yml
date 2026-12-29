@@ -9,13 +9,22 @@ services:
     ports:
       - "8000:8000"
     environment:
+      - ENVIRONMENT=production
       - GUARDWAF_ENV=production
-      - GUARDWAF_SECRET_KEY=prod_super_secret_master_key_9988776655
-      - POSTGRES_URL=postgresql://guardwaf:securepassword@postgres:5432/guardwaf_prod
-      - REDIS_URL=redis://redis:6379/0
+      - GUARDWAF_HOST=0.0.0.0
+      - GUARDWAF_PORT=8000
+      - GUARDWAF_SECRET_KEY=${GUARDWAF_SECRET_KEY:?GUARDWAF_SECRET_KEY must be set}
+      - GUARDWAF_ADMIN_KEY=${GUARDWAF_ADMIN_KEY:?GUARDWAF_ADMIN_KEY must be set}
+      - GUARDWAF_GATEWAY_KEY=${GUARDWAF_GATEWAY_KEY:?GUARDWAF_GATEWAY_KEY must be set}
+      - GUARDWAF_DOWNSTREAM_SECRET=${GUARDWAF_DOWNSTREAM_SECRET:?GUARDWAF_DOWNSTREAM_SECRET must be set}
+      - DOWNSTREAM_TOOL_BASE_URL=${DOWNSTREAM_TOOL_BASE_URL:?DOWNSTREAM_TOOL_BASE_URL must be set}
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-guardwaf}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@postgres:5432/${POSTGRES_DB:-guardwaf_prod}
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379/0}
     depends_on:
-      - postgres
-      - redis
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     restart: always
 
   postgres:
@@ -24,11 +33,16 @@ services:
     ports:
       - "5432:5432"
     environment:
-      - POSTGRES_USER=guardwaf
-      - POSTGRES_PASSWORD=securepassword
-      - POSTGRES_DB=guardwaf_prod
+      - POSTGRES_USER=${POSTGRES_USER:-guardwaf}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+      - POSTGRES_DB=${POSTGRES_DB:-guardwaf_prod}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-guardwaf} -d ${POSTGRES_DB:-guardwaf_prod}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
     restart: always
 
   redis:
@@ -38,6 +52,11 @@ services:
       - "6379:6379"
     volumes:
       - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
     restart: always
 
 volumes:

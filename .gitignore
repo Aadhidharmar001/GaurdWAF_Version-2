@@ -32,6 +32,11 @@ Thumbs.db
 # Agent metadata
 .agents/
 
+# Build & packaging artifacts
+dist/
+build/
+*.egg-info/
+
 # Beta feedback privacy
 data/beta_feedback/*.json
 !data/beta_feedback/sample_feedback.json

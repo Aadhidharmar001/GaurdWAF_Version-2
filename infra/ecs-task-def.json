@@ -6,12 +6,12 @@
   ],
   "cpu": "512",
   "memory": "1024",
-  "executionRoleArn": "arn:aws:iam::123456789012:role/guardwafEcsExecutionRole",
-  "taskRoleArn": "arn:aws:iam::123456789012:role/guardwafEcsTaskRole",
+  "executionRoleArn": "arn:aws:iam::${AWS_ACCOUNT_ID}:role/guardwafEcsExecutionRole",
+  "taskRoleArn": "arn:aws:iam::${AWS_ACCOUNT_ID}:role/guardwafEcsTaskRole",
   "containerDefinitions": [
     {
       "name": "guardwaf-control-plane",
-      "image": "123456789012.dkr.ecr.us-east-1.amazonaws.com/guardwaf-control-plane:latest",
+      "image": "${AWS_ACCOUNT_ID}.dkr.ecr.us-east-1.amazonaws.com/guardwaf-control-plane:${IMAGE_TAG}",
       "essential": true,
       "portMappings": [
         {
@@ -22,30 +22,50 @@
       ],
       "environment": [
         {
-          "name": "GUARDWAF_ENVIRONMENT",
+          "name": "ENVIRONMENT",
           "value": "production"
+        },
+        {
+          "name": "GUARDWAF_ENV",
+          "value": "production"
+        },
+        {
+          "name": "GUARDWAF_HOST",
+          "value": "0.0.0.0"
         },
         {
           "name": "GUARDWAF_PORT",
           "value": "8000"
         },
         {
-          "name": "DATABASE_DRIVER",
-          "value": "postgresql"
+          "name": "DOWNSTREAM_TOOL_BASE_URL",
+          "value": "${DOWNSTREAM_TOOL_BASE_URL}"
         }
       ],
       "secrets": [
         {
           "name": "GUARDWAF_SECRET_KEY",
-          "valueFrom": "arn:aws:secretsmanager:us-east-1:123456789012:secret:guardwaf/production/secrets-GUARDWAF_SECRET_KEY"
+          "valueFrom": "arn:aws:secretsmanager:us-east-1:${AWS_ACCOUNT_ID}:secret:guardwaf/production/secrets-GUARDWAF_SECRET_KEY"
         },
         {
           "name": "DATABASE_URL",
-          "valueFrom": "arn:aws:secretsmanager:us-east-1:123456789012:secret:guardwaf/production/secrets-DATABASE_URL"
+          "valueFrom": "arn:aws:secretsmanager:us-east-1:${AWS_ACCOUNT_ID}:secret:guardwaf/production/secrets-DATABASE_URL"
         },
         {
           "name": "REDIS_URL",
-          "valueFrom": "arn:aws:secretsmanager:us-east-1:123456789012:secret:guardwaf/production/secrets-REDIS_URL"
+          "valueFrom": "arn:aws:secretsmanager:us-east-1:${AWS_ACCOUNT_ID}:secret:guardwaf/production/secrets-REDIS_URL"
+        },
+        {
+          "name": "GUARDWAF_ADMIN_KEY",
+          "valueFrom": "arn:aws:secretsmanager:us-east-1:${AWS_ACCOUNT_ID}:secret:guardwaf/production/secrets-GUARDWAF_ADMIN_KEY"
+        },
+        {
+          "name": "GUARDWAF_GATEWAY_KEY",
+          "valueFrom": "arn:aws:secretsmanager:us-east-1:${AWS_ACCOUNT_ID}:secret:guardwaf/production/secrets-GUARDWAF_GATEWAY_KEY"
+        },
+        {
+          "name": "GUARDWAF_DOWNSTREAM_SECRET",
+          "valueFrom": "arn:aws:secretsmanager:us-east-1:${AWS_ACCOUNT_ID}:secret:guardwaf/production/secrets-GUARDWAF_DOWNSTREAM_SECRET"
         }
       ],
       "healthCheck": {

@@ -75,10 +75,10 @@ GuardWAF uses GitHub Actions OIDC Trusted Publishing in [`.github/workflows/publ
 3. Ensure matching GitHub Environments (`testpypi` and `pypi`) exist in Repository Settings -> Environments.
 
 ### Publishing Order
-1. **TestPyPI Dry-Run First:** Trigger **Actions -> Publish GuardWAF to PyPI & TestPyPI -> `testpypi`** (or publish a `-beta`/pre-release GitHub Release `v1.0.0b2`).
+1. **TestPyPI Dry-Run First:** Trigger **Actions -> Publish GuardWAF to PyPI & TestPyPI -> `testpypi`** (or publish a `-beta`/pre-release GitHub Release `v1.0.0b3`).
 2. Verify installation from TestPyPI in a clean virtualenv:
    ```bash
-   pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ guardwaf==1.0.0b2
-   pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ guardwaf-gateway==1.0.0b2
+   pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ guardwaf==1.0.0b3
+   pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ guardwaf-gateway==1.0.0b3
    ```
-3. **Production PyPI Release:** Only after explicit maintainer authorization and resolving all release blockers, trigger the `pypi` environment workflow or publish a stable tag (`v1.0.0`).
+3. **Production PyPI Release:** Only after explicit maintainer authorization and resolving all release blockers, trigger the `pypi` environment workflow or publish a stable GA release tag (without a `b`/`-beta` pre-release suffix).

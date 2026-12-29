@@ -95,7 +95,7 @@ aws rds create-db-instance \
     --allocated-storage 20 \
     --db-instance-class db.t4g.micro \
     --master-username guardwaf \
-    --master-user-password "GuardWAFSecurePassword2026!" \
+    --master-user-password "${RDS_PASSWORD}" \
     --vpc-security-group-ids $RDS_SG_ID \
     --publicly-accessible \
     --region $AWS_REGION
@@ -112,7 +112,7 @@ echo "RDS Endpoint: ${RDS_ENDPOINT}"
 
 ### 3. Store Secrets in AWS Secrets Manager
 ```bash
-DATABASE_URL="postgresql://guardwaf:GuardWAFSecurePassword2026!@${RDS_ENDPOINT}:5432/guardwaf"
+DATABASE_URL="postgresql://guardwaf:${RDS_PASSWORD}@${RDS_ENDPOINT}:5432/guardwaf"
 
 # Store Database URL secret
 aws secretsmanager create-secret \
@@ -123,7 +123,7 @@ aws secretsmanager create-secret \
 # Store OpenAI API Key secret
 aws secretsmanager create-secret \
     --name guardwaf/openai_key \
-    --secret-string "sk-proj-demo-key" \
+    --secret-string "${OPENAI_API_KEY}" \
     --region $AWS_REGION || true
 ```
 

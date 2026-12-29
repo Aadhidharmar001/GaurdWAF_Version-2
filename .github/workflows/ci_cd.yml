@@ -47,7 +47,7 @@ jobs:
       - name: Execute Full & Security Pytest Suite
         env:
           PYTHONPATH: "."
-          GUARDWAF_SECRET_KEY: "ci_pipeline_secret_key_test_only_min_32_bytes_long"
+          GUARDWAF_SECRET_KEY: "ci_pipeline_secret_key_test_only_min_32_bytes_long"  # nosecret
         run: |
           pytest --tb=short
       - name: Build & Validate Distribution Artifacts
@@ -77,7 +77,7 @@ jobs:
         image: postgres:16-alpine
         env:
           POSTGRES_USER: guardwaf
-          POSTGRES_PASSWORD: guardwaf_ci_password
+          POSTGRES_PASSWORD: guardwaf_ci_password  # nosecret
           POSTGRES_DB: guardwaf_test
         ports:
           - 5432:5432
@@ -111,11 +111,11 @@ jobs:
       - name: Test Live Redis Atomic Lua Quotas & PostgreSQL Multi-Worker Gateway Concurrency
         env:
           ENVIRONMENT: "production"
-          DATABASE_URL: "postgresql://guardwaf:guardwaf_ci_password@127.0.0.1:5432/guardwaf_test"
-          GUARDWAF_ADMIN_KEY: "ci_prod_admin_key_min_32_bytes_long_123456"
-          GUARDWAF_GATEWAY_KEY: "ci_prod_gateway_key_min_32_bytes_long_12345"
-          GUARDWAF_DOWNSTREAM_SECRET: "ci_prod_downstream_secret_32_bytes_long_123"
-          GUARDWAF_SECRET_KEY: "ci_prod_sdk_secret_key_min_32_bytes_long_1234"
+          DATABASE_URL: "postgresql://guardwaf:guardwaf_ci_password@127.0.0.1:5432/guardwaf_test"  # nosecret
+          GUARDWAF_ADMIN_KEY: "ci_prod_admin_key_min_32_bytes_long_123456"  # nosecret
+          GUARDWAF_GATEWAY_KEY: "ci_prod_gateway_key_min_32_bytes_long_12345"  # nosecret
+          GUARDWAF_DOWNSTREAM_SECRET: "ci_prod_downstream_secret_32_bytes_long_123"  # nosecret
+          GUARDWAF_SECRET_KEY: "ci_prod_sdk_secret_key_min_32_bytes_long_1234"  # nosecret
           REDIS_URL: "redis://127.0.0.1:6379/0"
         run: |
           /tmp/gw-live-ci/bin/python scripts/ci_live_redis_postgres_tests.py
@@ -133,10 +133,12 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install pip-audit
+          pip install build setuptools wheel pip-audit
+          python scripts/build_release.py
+          pip install --find-links dist "guardwaf" "guardwaf-gateway[postgres]"
       - name: Scan Dependencies
         run: |
-          pip-audit || echo "Audit complete"
+          pip-audit
       - name: Generate Software Bill of Materials (SBOM)
         run: |
           python scripts/generate_sbom.py --output sbom.spdx.json
@@ -170,11 +172,17 @@ jobs:
         run: |
           docker build -t guardwaf-control-plane:${{ github.sha }} .
       - name: Container Image Vulnerability Scan
-        run: |
-          echo "Scanning Docker image guardwaf-control-plane:${{ github.sha }}..."
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: 'guardwaf-control-plane:${{ github.sha }}'
+          format: 'table'
+          exit-code: '1'
+          ignore-unfixed: true
+          severity: 'CRITICAL,HIGH'
 
   stage7_staging_deploy:
     name: "Stage 7 — Staging Deployment & Automated Smoke Tests"
+    if: github.event_name == 'push'
     needs: stage5_6_container_build_scan
     runs-on: ubuntu-latest
     environment: staging
@@ -187,24 +195,104 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -e ".[all]" httpx sqlalchemy pydantic-settings
-      - name: Deploy to ECS Staging Cluster
+          pip install httpx
+      - name: Validate Staging Deployment Configuration
+        env:
+          AWS_ROLE_TO_ASSUME: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          ECS_CLUSTER: ${{ vars.STAGING_ECS_CLUSTER }}
+          ECS_SERVICE: ${{ vars.STAGING_ECS_SERVICE }}
+          ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+          STAGING_URL: ${{ vars.STAGING_URL }}
+          DOWNSTREAM_TOOL_BASE_URL: ${{ vars.STAGING_DOWNSTREAM_TOOL_BASE_URL }}
+          STAGING_GUARDWAF_SECRET_KEY: ${{ secrets.STAGING_GUARDWAF_SECRET_KEY }}
         run: |
-          echo "Deploying container image to ECS Staging Cluster..."
+          for var in AWS_ROLE_TO_ASSUME AWS_ACCOUNT_ID AWS_REGION ECS_CLUSTER ECS_SERVICE ECR_REPOSITORY STAGING_URL DOWNSTREAM_TOOL_BASE_URL STAGING_GUARDWAF_SECRET_KEY; do
+            if [ -z "${!var}" ]; then
+              echo "::error::Missing required staging deployment configuration: ${var}" >&2
+              exit 1
+            fi
+          done
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Build & Push Staging Image to ECR
+        env:
+          IMAGE_URI: ${{ steps.login-ecr.outputs.registry }}/${{ vars.ECR_REPOSITORY }}:${{ github.sha }}
+        run: |
+          docker build -t "${IMAGE_URI}" .
+          docker push "${IMAGE_URI}"
+      - name: Deploy to ECS Staging Cluster
+        env:
+          AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+          IMAGE_TAG: ${{ github.sha }}
+          DOWNSTREAM_TOOL_BASE_URL: ${{ vars.STAGING_DOWNSTREAM_TOOL_BASE_URL }}
+          ECS_CLUSTER: ${{ vars.STAGING_ECS_CLUSTER }}
+          ECS_SERVICE: ${{ vars.STAGING_ECS_SERVICE }}
+        run: |
+          envsubst < infra/ecs-task-def.json > /tmp/ecs-task-def.rendered.json
+          TASK_DEF_ARN=$(aws ecs register-task-definition --cli-input-json file:///tmp/ecs-task-def.rendered.json --query 'taskDefinition.taskDefinitionArn' --output text)
+          aws ecs update-service --cluster "${ECS_CLUSTER}" --service "${ECS_SERVICE}" --task-definition "${TASK_DEF_ARN}" --force-new-deployment
+          aws ecs wait services-stable --cluster "${ECS_CLUSTER}" --services "${ECS_SERVICE}"
       - name: Execute Automated Staging Smoke Tests
         env:
           PYTHONPATH: "."
-          GUARDWAF_SECRET_KEY: "staging_secret_key_min_32_bytes_long_guardwaf"
+          GUARDWAF_SECRET_KEY: ${{ secrets.STAGING_GUARDWAF_SECRET_KEY }}
+          STAGING_URL: ${{ vars.STAGING_URL }}
         run: |
-          python scripts/smoke_test.py
+          if [ -z "${STAGING_URL}" ]; then
+            echo "::error::Missing required STAGING_URL for staging smoke tests" >&2
+            exit 1
+          fi
+          python scripts/smoke_test.py --target-url "${STAGING_URL}"
 
   stage8_production_deploy:
     name: "Stage 8 — Production Deployment (Manual Approval Gated)"
+    if: github.event_name == 'push'
     needs: stage7_staging_deploy
     runs-on: ubuntu-latest
     environment: production
     steps:
       - uses: actions/checkout@v4
-      - name: Deploy to ECS Production Cluster
+      - name: Validate Production Deployment Configuration
+        env:
+          AWS_ROLE_TO_ASSUME: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          ECS_CLUSTER: ${{ vars.PROD_ECS_CLUSTER }}
+          ECS_SERVICE: ${{ vars.PROD_ECS_SERVICE }}
+          ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+          DOWNSTREAM_TOOL_BASE_URL: ${{ vars.PROD_DOWNSTREAM_TOOL_BASE_URL }}
         run: |
-          echo "Manual Approval Verified. Deploying image to ECS Production Cluster..."
+          for var in AWS_ROLE_TO_ASSUME AWS_ACCOUNT_ID AWS_REGION ECS_CLUSTER ECS_SERVICE ECR_REPOSITORY DOWNSTREAM_TOOL_BASE_URL; do
+            if [ -z "${!var}" ]; then
+              echo "::error::Missing required production deployment configuration: ${var}" >&2
+              exit 1
+            fi
+          done
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_TO_ASSUME }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Deploy to ECS Production Cluster
+        env:
+          AWS_ACCOUNT_ID: ${{ secrets.AWS_ACCOUNT_ID }}
+          IMAGE_TAG: ${{ github.sha }}
+          DOWNSTREAM_TOOL_BASE_URL: ${{ vars.PROD_DOWNSTREAM_TOOL_BASE_URL }}
+          ECS_CLUSTER: ${{ vars.PROD_ECS_CLUSTER }}
+          ECS_SERVICE: ${{ vars.PROD_ECS_SERVICE }}
+        run: |
+          envsubst < infra/ecs-task-def.json > /tmp/ecs-task-def.rendered.json
+          TASK_DEF_ARN=$(aws ecs register-task-definition --cli-input-json file:///tmp/ecs-task-def.rendered.json --query 'taskDefinition.taskDefinitionArn' --output text)
+          aws ecs update-service --cluster "${ECS_CLUSTER}" --service "${ECS_SERVICE}" --task-definition "${TASK_DEF_ARN}" --force-new-deployment
+          aws ecs wait services-stable --cluster "${ECS_CLUSTER}" --services "${ECS_SERVICE}"

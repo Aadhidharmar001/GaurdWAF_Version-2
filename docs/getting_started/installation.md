@@ -66,8 +66,8 @@ python scripts/build_release.py
 twine check dist/*
 
 # In your separate application virtualenv:
-pip install dist/guardwaf-1.0.0b2-py3-none-any.whl
-pip install --find-links dist dist/guardwaf_gateway-1.0.0b2-py3-none-any.whl
+pip install dist/guardwaf-1.0.0b3-py3-none-any.whl
+pip install --find-links dist dist/guardwaf_gateway-1.0.0b3-py3-none-any.whl
 ```
 
 ---

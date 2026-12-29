@@ -5,6 +5,19 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 
 ---
 
+## [1.0.0b3] - 2026-12-28 — Production-Readiness, Container & CI/CD Hardening
+
+### Changed
+- **Dynamic Gateway & SDK Environment Resolution**: Updated `guardwaf_gateway/config.py` (`Settings`), `guardwaf/cli.py`, and `guardwaf/core/keys.py` (`KeyManager`) to resolve `ENVIRONMENT`, `GUARDWAF_ENV`, and `GUARDWAF_ENVIRONMENT` dynamically on instantiation without import-time freezing, and added automatic `postgresql+psycopg://` normalization when `psycopg` v3 is used without `psycopg2`.
+- **Container, Compose & ECS Production Hardening**: Updated `Dockerfile` (plus `.dockerignore`) to copy package metadata and both `guardwaf/` and `guardwaf_gateway/`, install `guardwaf-gateway[postgres]` (`psycopg[binary]>=3.1.0`), and invoke `guardwaf_gateway.main:app`; removed hardcoded passwords and placeholder AWS account IDs from `docker-compose.yml`, `docker-compose.production.yml`, and `infra/ecs-task-def.json`, wiring fail-closed environment/Secrets Manager injection and Postgres healthchecks.
+- **Documentation & Release Alignment (`1.0.0b3`)**: Unified release version references to `1.0.0b3` across `CHANGELOG.md`, `RELEASE.md`, `docs/getting_started/installation.md`, `docs/release_instructions.md`, and `security/remediation/FINAL_RELEASE_READINESS.md` with dual-package (`guardwaf` + `guardwaf-gateway`) release steps.
+
+### Security
+- **Hardened Secret Scanner & CI/CD Gates**: Expanded `scripts/scan_secrets.py` to detect `postgresql://`/`redis://` credentials and hardcoded Compose/YAML/env secret assignments while permitting safe `${VAR}` interpolation; updated `scripts/verify_package_install.py` to use `system_site_packages=False` with `try/finally` cleanup; removed `|| echo` suppression from `pip-audit` and replaced `echo` placeholders in `.github/workflows/ci_cd.yml` with Trivy scanning and fail-closed ECS deploy steps.
+- **Root Policy & Repository Hygiene**: Replaced internal domain reference in `rules.yaml` with `example.com`, removed overly broad default `allowed_tools` entries (`fetch_url`, `read_file`, `run_command`, `benchmark_tool`, `test_tool`), updated `.gitignore` for build outputs, and removed temporary submission/audit artifacts.
+
+---
+
 ## [1.0.0b2] - 2026-11-30 — Open-Source Public Developer Beta & Dual-Package PyPI Split
 
 ### Changed

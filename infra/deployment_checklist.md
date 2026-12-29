@@ -11,7 +11,7 @@ Use this checklist to ensure a secure, production-ready deployment of GuardWAF.
 
 ## 2. Security & Credentials (AWS Secrets Manager)
 - [ ] Created AWS Secrets Manager secret `guardwaf/db_url` containing the PostgreSQL connection string:
-  `postgresql://guardwaf:STRONG_PASSWORD@<rds-endpoint>:5432/guardwaf`
+  `postgresql://guardwaf:<STRONG_PASSWORD>@<rds-endpoint>:5432/guardwaf`
 - [ ] Created AWS Secrets Manager secret `guardwaf/openai_key` containing the OpenAI API Key.
 - [ ] Created IAM Execution Role `ecsTaskExecutionRole` with inline policy granting `secretsmanager:GetSecretValue` permissions.
 

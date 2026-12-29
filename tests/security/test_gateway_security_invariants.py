@@ -321,7 +321,7 @@ def test_high04_gateway_admin_routes_and_prod_gateway_key(isolated_gateway):
 
     # Production Settings requires GATEWAY_API_KEY
     with pytest.raises(Exception):
-        Settings(ENVIRONMENT="production", ADMIN_API_KEY="a" * 32, DATABASE_URL="postgresql://u:p@h/d")
+        Settings(ENVIRONMENT="production", ADMIN_API_KEY="a" * 32, DATABASE_URL="postgresql://u:p@h/d")  # nosecret
 
 
 def test_med07_gateway_scoped_rate_limits(isolated_gateway):

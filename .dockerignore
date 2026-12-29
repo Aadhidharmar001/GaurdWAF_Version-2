@@ -1,0 +1,42 @@
+# Version control & local environments
+.git/
+.gitignore
+.venv/
+.temp_test_venv/
+venv/
+ENV/
+env/
+
+# Build & test artifacts
+dist/
+build/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+__pycache__/
+*.py[cod]
+*$py.class
+.coverage
+htmlcov/
+
+# Local databases & secrets
+*.db
+*.sqlite
+*.sqlite3
+.env
+.env.*
+
+# Dev, tests, docs, and non-runtime files
+tests/
+audit_tests/
+examples/
+benchmarks/
+docs/
+security/
+.github/
+.agents/
+*.md
+!README.md
+*.zip
+sbom.spdx.json

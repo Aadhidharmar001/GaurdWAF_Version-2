@@ -139,7 +139,7 @@ This baseline records empirical reproduction results against the pre-remediation
 ### HIGH-04: Unauthenticated Gateway Administrative Routes & Unrequired Production `GATEWAY_API_KEY`
 - **Affected Component:** Gateway HTTP Endpoints & Production Settings Validation
 - **Relevant Source Files:** `guardwaf_gateway/main.py`, `guardwaf_gateway/config.py`, `guardwaf_gateway/auth.py`
-- **Reproduction Method:** Called `GET /compliance/report`, `POST /admin/clear`, `POST /policy/validate`, `GET /redteam/scenarios` without auth headers while `ADMIN_API_KEY` & `GATEWAY_API_KEY` were configured, and initialized `Settings(ENVIRONMENT="production", ADMIN_API_KEY="a"*32, DATABASE_URL="postgresql://u:p@h/d")` without `GATEWAY_API_KEY`.
+- **Reproduction Method:** Called `GET /compliance/report`, `POST /admin/clear`, `POST /policy/validate`, `GET /redteam/scenarios` without auth headers while `ADMIN_API_KEY` & `GATEWAY_API_KEY` were configured, and initialized `Settings(ENVIRONMENT="production", ADMIN_API_KEY="a"*32, DATABASE_URL="postgresql://<user>:<pass>@h/d")` without `GATEWAY_API_KEY`.
 - **Actual Observed Behavior:**
   ```json
   "high04_unauth": {

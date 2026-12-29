@@ -31,7 +31,7 @@ def test_rate_limiting(db_session, policy):
         agent_id="test-agent",
         session_id="session-rate-1",
         tool="send_email",
-        parameters={"recipient": "test@aivar.com"},
+        parameters={"recipient": "test@example.com"},
     )
     for _ in range(3):
         log_audit_event(
@@ -94,7 +94,7 @@ def test_stateful_sequence_enforcement(db_session, policy):
         agent_id="test-agent",
         session_id=session_id,
         tool="send_email",
-        parameters={"recipient": "user@aivar.com"},
+        parameters={"recipient": "user@example.com"},
     )
 
     res1 = evaluate_tool_call_request(req_email, policy, db_session)

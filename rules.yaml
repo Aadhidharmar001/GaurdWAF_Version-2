@@ -55,7 +55,7 @@ rules:
       shadow_mode: false
     - tool: send_email
       param_name: recipient
-      pattern: "^[a-zA-Z0-9._%+-]+@(?!aivar\\.com)[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"
+      pattern: "^[a-zA-Z0-9._%+-]+@(?!example\\.com)[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$"
       action: require_hitl
       shadow_mode: false
 
@@ -112,11 +112,6 @@ rules:
     - lookup_customer
     - verify_recipient
     - search_kb
-    - fetch_url
-    - read_file
-    - run_command
-    - benchmark_tool
-    - test_tool
 
 default_deny: true
 default_action: block

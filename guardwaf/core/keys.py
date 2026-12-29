@@ -69,7 +69,13 @@ class KeyManager:
         aws_region: Optional[str] = None,
     ):
         self.active_key_id = key_id
-        env = (environment or os.getenv("GUARDWAF_ENV") or os.getenv("ENVIRONMENT") or "development").lower()
+        env = (
+            environment
+            or os.getenv("GUARDWAF_ENV")
+            or os.getenv("ENVIRONMENT")
+            or os.getenv("GUARDWAF_ENVIRONMENT")
+            or "development"
+        ).strip().lower()
 
         # 1. Resolve primary secret key (explicit arg -> env var -> optional AWS Secrets Manager)
         resolved_primary = secret_key or os.getenv("GUARDWAF_SECRET_KEY")
@@ -78,7 +84,7 @@ class KeyManager:
             resolved_primary = _fetch_aws_secrets_manager_key(configured_aws_id, region_name=aws_region)
 
         # 2. Production Fail-Fast Enforcement
-        if env == "production":
+        if env in ("prod", "production"):
             if not resolved_primary or resolved_primary == DEFAULT_DEV_KEY:
                 raise GuardWAFConfigurationError(
                     "CRITICAL SECURITY ERROR: GUARDWAF_SECRET_KEY environment variable, GUARDWAF_AWS_SECRET_ID, "

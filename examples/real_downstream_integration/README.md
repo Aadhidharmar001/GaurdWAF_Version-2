@@ -53,7 +53,7 @@ Install the GuardWAF distribution wheel and required runtime dependencies:
 
 ```bash
 # In your virtual environment:
-pip install dist/guardwaf-1.0.0b2-py3-none-any.whl
+pip install dist/guardwaf-1.0.0b3-py3-none-any.whl
 
 # Ensure gateway dependencies are present:
 pip install fastapi uvicorn sqlalchemy pyyaml pyjwt requests

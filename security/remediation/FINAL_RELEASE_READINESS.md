@@ -1,7 +1,7 @@
-# Final Release Readiness Assessment — GuardWAF `1.0.0b2`
+# Final Release Readiness Assessment — GuardWAF `1.0.0b3`
 
-**Date:** 2026-11-30  
-**Packages Evaluated:** `guardwaf==1.0.0b2`, `guardwaf-gateway==1.0.0b2` (Apache-2.0)  
+**Date:** 2026-12-28  
+**Packages Evaluated:** `guardwaf==1.0.0b3`, `guardwaf-gateway==1.0.0b3` (Apache-2.0)  
 **Publishing State:** Local `dist/` built & validated cleanly; **not** published to TestPyPI or PyPI.
 
 ---
@@ -34,4 +34,4 @@ Every **Critical (`CRIT-01..04`)**, **High (`HIGH-01..08`)**, **Medium (`MED-01.
 
 1. Push commits to GitHub (private/staging branch first) and verify **`GuardWAF Production CI/CD Pipeline & Supply-Chain Security`** succeeds across `ubuntu-latest`, `windows-latest`, and `stage2b_live_redis_postgres`.
 2. Publish first to **TestPyPI** using Trusted Publishing (`twine check dist/*` passed locally) and smoke-test `pip install --index-url https://test.pypi.org/simple/ guardwaf guardwaf-gateway` from an empty environment.
-3. Publish `1.0.0b2` to **PyPI** once CI Linux/Postgres/Redis passes cleanly.
+3. Publish `1.0.0b3` to **PyPI** once CI Linux/Postgres/Redis passes cleanly.

@@ -41,7 +41,7 @@ def run_doctor():
     print("[GUARDWAF] PRODUCT DIAGNOSTICS & SYSTEM DOCTOR")
     print("=" * 70)
 
-    env = os.environ.get("GUARDWAF_ENV", "development")
+    env = os.environ.get("GUARDWAF_ENV") or os.environ.get("ENVIRONMENT") or os.environ.get("GUARDWAF_ENVIRONMENT") or "development"
     secret_key = os.environ.get("GUARDWAF_SECRET_KEY")
     print(f"\n* Environment: {env}")
     if env.lower() in ["prod", "production"]:
@@ -176,7 +176,7 @@ def verify_bundle_cmd(filepath: str, key: Optional[str] = None):
 
 
 def runtime_status_cmd():
-    env_name = os.getenv("GUARDWAF_ENV") or os.getenv("ENVIRONMENT") or "development"
+    env_name = os.getenv("GUARDWAF_ENV") or os.getenv("ENVIRONMENT") or os.getenv("GUARDWAF_ENVIRONMENT") or "development"
     has_secret = bool(os.getenv("GUARDWAF_SECRET_KEY"))
     detected_policy = next((p for p in ("guardwaf.yaml", "rules.yaml", "policy.yaml") if os.path.exists(p)), None)
     sqlite_path = os.getenv("GUARDWAF_STATE_DB", "guardwaf_state.db")
